@@ -91,6 +91,25 @@ project
 Примеры: `schema/examples/basic.json`, `three-engines.json`, `with-audio.json`;
 негативный кейс — `invalid-veo-duration.json` (Veo на 12 с).
 
+## Проверка раскадровки
+
+```bash
+btf validate scenes/glava_01.yaml     # файл
+btf validate schema/examples/         # все *.json каталога
+btf validate --quiet scenes/          # только ошибки
+```
+
+Ошибка называет файл, путь поля и нарушенное правило, код возврата 1:
+
+```
+schema/examples/invalid-veo-duration.json:
+  project.chapters[0].scenes[0].shots[0].duration_s: 12 is greater than the maximum of 8
+```
+
+Модели на pydantic (`src/btf/models.py`) повторяют правила схемы и добавляют
+удобные вычисления: `project.shots`, `project.duration_by_engine()`,
+`scene.total_duration_s`.
+
 ## Ограничения хоста
 
 - GPU нет: Blender-сцены рендерятся на CPU, тяжёлые сцены — в облако
