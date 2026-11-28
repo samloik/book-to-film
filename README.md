@@ -110,6 +110,17 @@ schema/examples/invalid-veo-duration.json:
 удобные вычисления: `project.shots`, `project.duration_by_engine()`,
 `scene.total_duration_s`.
 
+## Эталонная раскадровка
+
+`examples/reference/steklyannyy_sad.yaml` — ручной образец качества на 2 главы:
+
+- 6 сцен, 12 шотов, 79 с экранного времени
+- Veo 50 с (7 шотов), Remotion 18 с (титры и инфографика), Blender 11 с (3D)
+- аудио: две реплики с текстом, музыка, sfx, mixed, none
+- 50 секунд Veo по 0,40 $/с — оценка **20 $**, зашита в `cost.estimated_usd` и проверяется тестом
+
+`btf validate examples/reference/steklyannyy_sad.yaml` → `OK — глав 2, шотов 12, 79.0 с`.
+
 ## Ограничения хоста
 
 - GPU нет: Blender-сцены рендерятся на CPU, тяжёлые сцены — в облако

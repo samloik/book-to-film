@@ -1,0 +1,231 @@
+schema_version: "1.0"
+project:
+  id: steklyannyy_sad
+  title: Стеклянный сад — эталонная раскадровка
+  book:
+    title: Стеклянный сад
+    author: Учебный пример
+    language: ru
+  chapters:
+    - id: glava_01
+      number: 1
+      title: Дом у обрыва
+      source_file: chapters/glava_01.md
+      scenes:
+        - id: sc_01_obryv
+          order: 1
+          title: Дом на обрыве, рассвет
+          location: обрыв над морем
+          time_of_day: dawn
+          synopsis: Камера подходит к дому; впервые видно, что сад под стеклом.
+          shots:
+            - id: sh_01_01_dom_wide
+              order: 1
+              beat: общий план дома в тумане, камера медленно наезжает
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                cinematic wide shot of an old cliff house above the sea, thick morning fog,
+                slow dolly in, cold blue light, no people
+              negative_prompt: text, watermark, modern cars, power lines
+              status: planned
+              audio:
+                mode: music
+              cost:
+                estimated_usd: 3.2
+            - id: sh_01_02_dver
+              order: 2
+              beat: дверь приоткрывается, из проёма падает тёплый свет
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                close shot of a wooden door opening slowly by itself, warm light spilling
+                onto wet stone steps, fog drifting, shallow depth of field
+              negative_prompt: text, watermark, hands
+              status: planned
+              audio:
+                mode: sfx
+              cost:
+                estimated_usd: 2.4
+        - id: sc_01_kuhnya
+          order: 2
+          title: Кухня утром
+          location: кухня
+          time_of_day: morning
+          shots:
+            - id: sh_01_03_geroinya
+              order: 1
+              beat: героиня у окна, отвечает не оборачиваясь
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium close-up, woman in her thirties stands at a kitchen window holding a cup,
+                speaks without turning, soft overcast light, film grain
+              negative_prompt: text, watermark, extra fingers, distorted face
+              refs:
+                - kind: image
+                  uri: examples/reference/refs/geroinya_portrait.jpg
+                  note: лицо героини, фронтальный портрет
+                - kind: image
+                  uri: examples/reference/refs/kuhnya_svet.jpg
+                  note: та же кухня, пасмурный утренний свет
+              status: planned
+              audio:
+                mode: dialogue
+                text: Ты опять не спал?
+                voice: ru-female-warm
+              cost:
+                estimated_usd: 2.8
+            - id: sh_01_04_titr
+              order: 2
+              beat: титр с названием главы поверх утреннего окна
+              engine: remotion
+              duration_s: 4
+              prompt: >-
+                title card «Дом у обрыва», thin serif type, fade in over blurred kitchen window,
+                grain overlay, slow fade out
+              status: planned
+              audio:
+                mode: music
+        - id: sc_01_pismo
+          order: 3
+          title: Письмо в кабинете
+          location: кабинет
+          time_of_day: night
+          shots:
+            - id: sh_01_05_pismo_3d
+              order: 1
+              beat: объёмное письмо на столе, камера облетает вокруг
+              engine: blender
+              duration_s: 6
+              prompt: >-
+                3D scene: sealed letter on a dark wooden desk, single desk lamp, slow orbit,
+                dust particles in the light cone, dof
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_06_ruka
+              order: 2
+              beat: рука берёт письмо, бумага чуть дрожит
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                close-up of a hand picking up a paper envelope from a desk, warm lamp light,
+                slight camera shake, realistic skin
+              negative_prompt: text, watermark, extra fingers
+              status: planned
+              audio:
+                mode: sfx
+              cost:
+                estimated_usd: 2.0
+    - id: glava_02
+      number: 2
+      title: Стеклянный сад
+      source_file: chapters/glava_02.md
+      scenes:
+        - id: sc_02_sad
+          order: 1
+          title: Оранжерея днём
+          location: стеклянный сад
+          time_of_day: day
+          synopsis: Внутри оранжереи свет преломляется, воздух как вода.
+          shots:
+            - id: sh_02_01_oranzhereya
+              order: 1
+              beat: панорама стеклянной оранжереи изнутри
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                sweeping pan inside a glass greenhouse full of exotic plants, sunlight refracting
+                through wet glass, mist near the floor, cinematic
+              negative_prompt: text, watermark, people
+              status: planned
+              audio:
+                mode: mixed
+                text: низкий гул стекла под ветром
+              cost:
+                estimated_usd: 3.2
+            - id: sh_02_02_listya
+              order: 2
+              beat: макро 3D листьев, преломление света в каплях
+              engine: blender
+              duration_s: 5
+              prompt: >-
+                3D macro of translucent leaves with water droplets, caustics on the floor,
+                slow push in, physically based glass shader
+              status: planned
+              audio:
+                mode: none
+        - id: sc_02_razgovor
+          order: 2
+          title: Разговор среди растений
+          location: стеклянный сад
+          time_of_day: evening
+          shots:
+            - id: sh_02_03_dvoe
+              order: 1
+              beat: двое стоят среди растений, один задаёт вопрос
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                two people standing among tall plants inside a glass greenhouse, evening light,
+                medium shot from behind a leaf, one turns to speak, cinematic realism
+              negative_prompt: text, watermark, distorted hands
+              refs:
+                - kind: image
+                  uri: examples/reference/refs/geroinya_portrait.jpg
+                  note: героиня — та же актриса
+                - kind: image
+                  uri: examples/reference/refs/muzhchina_portrait.jpg
+                  note: второй персонаж
+                - kind: image
+                  uri: examples/reference/refs/oranzhereya_plan.jpg
+                  note: планировка оранжереи
+              status: planned
+              audio:
+                mode: dialogue
+                text: Он знал?
+                voice: ru-female-warm
+              cost:
+                estimated_usd: 3.2
+            - id: sh_02_04_skhema
+              order: 2
+              beat: инфографика связей персонажей поверх кадра
+              engine: remotion
+              duration_s: 6
+              prompt: >-
+                animated relationship diagram: three nodes and labelled edges fade in over a
+                darkened greenhouse plate, thin lines, mono labels
+              status: planned
+              audio:
+                mode: music
+        - id: sc_02_final
+          order: 3
+          title: Дом гаснет
+          location: обрыв над морем
+          time_of_day: night
+          shots:
+            - id: sh_02_05_dom_noch
+              order: 1
+              beat: свет в доме гаснет, туман поднимается с моря
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide night shot of a cliff house, warm window light switches off, fog rolls in
+                from the sea, stars, slow static camera
+              negative_prompt: text, watermark, airplanes
+              status: planned
+              audio:
+                mode: none
+              cost:
+                estimated_usd: 3.2
+            - id: sh_02_06_titry
+              order: 2
+              beat: финальные титры
+              engine: remotion
+              duration_s: 8
+              prompt: >-
+                end credits on black, slow scroll, small type, room for a soundtrack sting
+              status: planned
+              audio:
+                mode: music
