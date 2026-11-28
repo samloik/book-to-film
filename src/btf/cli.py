@@ -141,7 +141,11 @@ def cmd_import(path: Path, out_dir: Path, quiet: bool = False, normalize: bool =
 
     payload = write_book(book, out_dir, normalize=normalize)
     if not quiet:
-        noise_note = " — убран служебный текст" if payload["total_words"] < payload["total_words_raw"] else ""
+        noise_note = (
+            " — убран служебный текст"
+            if payload["total_words"] < payload["total_words_raw"]
+            else ""
+        )
         print(
             f"{path.name}: «{payload['title']}» — глав {len(book.chapters)}, "
             f"слов {payload['total_words_raw']} → {payload['total_words']} "
