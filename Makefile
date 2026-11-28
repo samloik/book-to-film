@@ -1,6 +1,7 @@
 VENV := .venv
 PY := $(VENV)/bin/python
 PIP := $(VENV)/bin/pip
+PYTHON ?= python3
 
 .PHONY: help setup check lint test fmt tree clean
 
@@ -16,7 +17,7 @@ help:
 setup: $(VENV)/bin/activate
 
 $(VENV)/bin/activate: pyproject.toml
-	python3 -m venv $(VENV)
+	$(PYTHON) -m venv $(VENV)
 	$(PIP) install --upgrade pip
 	$(PIP) install -e ".[dev]"
 	@touch $(VENV)/bin/activate

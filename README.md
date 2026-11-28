@@ -45,9 +45,11 @@ build/film.mp4 + report.json       склейка, звук, титры
 ## Быстрый старт
 
 ```bash
-make setup     # venv и зависимости разработки
+make setup     # venv и зависимости разработки (Python 3.10+, проверено на 3.14)
 make check     # ruff + pytest
 ```
+
+Интерпретатор можно переопределить: `make setup PYTHON=python3.12`.
 
 Единственный обязательный ключ — `GOOGLE_API_KEY` для Veo; без него всё работает
 в `DRY_RUN=1` на заглушках FFmpeg. Переменные окружения — в `.env` (шаблон: `.env.example`).
