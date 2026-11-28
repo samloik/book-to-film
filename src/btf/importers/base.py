@@ -7,6 +7,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from btf.normalize import (
+    cyrillic_ratio,
+    find_repeated_lines,
+    looks_broken,
+    normalize_text,
+    strip_leading_title,
+    word_delta,
+)
 from btf.slugs import slugify, unique
 
 WORD_RE = re.compile(r"[\w'-]+", re.UNICODE)
@@ -73,12 +81,40 @@ def make_chapters(blocks: list[tuple[str, str]], fallback_prefix: str = "glava")
     return chapters
 
 
-def write_book(book: ImportedBook, out_dir: Path) -> dict[str, object]:
+def write_book(book: ImportedBook, out_dir: Path, normalize: bool = True) -> dict[str, object]:
     """Пишет chapters/<id>.md и book.json. Возвращает содержимое book.json."""
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[dict[str, object]] = []
+    warnings: list[str] = []
+
+    repeated: set[str] = set()
+    if normalize:
+        repeated = find_repeated_lines(chapter.text for chapter in book.chapters)
+        if repeated:
+            warnings.append(
+                f"удалены повторяющиеся строки (колонтитулы): {len(repeated)} шт."
+            )
+
+    raw_total = sum(chapter.words for chapter in book.chapters)
 
     for chapter in book.chapters:
+        raw_words = chapter.words
+        if normalize:
+            text = strip_leading_title(chapter.text, chapter.title)
+            chapter.text = normalize_text(text, repeated)
+        clean_words = chapter.words
+        delta = word_delta(raw_words, clean_words)
+        if abs(delta) > 1.0 and raw_words >= 200:
+            warnings.append(
+                f"глава «{chapter.title}»: слов {raw_words} → {clean_words} ({delta:+.2f} %), "
+                "потеря больше 1 % — проверь файл"
+            )
+        if looks_broken(chapter.text):
+            warnings.append(
+                f"глава «{chapter.title}»: текст похож на битую кодировку "
+                f"(кириллицы {cyrillic_ratio(chapter.text):.0%})"
+            )
+
         path = out_dir / f"{chapter.id}.md"
         path.write_text(f"# {chapter.title}\n\n{chapter.text}\n", encoding="utf-8")
         written.append(
@@ -86,19 +122,26 @@ def write_book(book: ImportedBook, out_dir: Path) -> dict[str, object]:
                 "id": chapter.id,
                 "number": chapter.number,
                 "title": chapter.title,
-                "words": chapter.words,
+                "words_raw": raw_words,
+                "words": clean_words,
+                "word_delta_pct": delta,
                 "file": f"{out_dir.name}/{path.name}",
             }
         )
 
+    total = sum(chapter.words for chapter in book.chapters)
     payload = {
         "title": book.meta.title,
         "author": book.meta.author,
         "language": book.meta.language,
         "source_format": book.meta.source_format,
         "source_file": book.meta.source_file,
+        "normalized": normalize,
         "chapters": written,
-        "total_words": book.words,
+        "total_words_raw": raw_total,
+        "total_words": total,
+        "word_delta_pct": word_delta(raw_total, total),
+        "warnings": warnings,
     }
     (out_dir / "book.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2),

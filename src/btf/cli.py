@@ -55,6 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("chapters"),
         help="каталог для глав (по умолчанию chapters)",
     )
+    importer.add_argument(
+        "--no-normalize",
+        dest="normalize",
+        action="store_false",
+        help="не чистить переносы, колонтитулы и номера страниц",
+    )
     return parser
 
 
@@ -126,22 +132,29 @@ def cmd_validate(paths: list[Path], quiet: bool = False) -> int:
     return 0
 
 
-def cmd_import(path: Path, out_dir: Path, quiet: bool = False) -> int:
+def cmd_import(path: Path, out_dir: Path, quiet: bool = False, normalize: bool = True) -> int:
     try:
         book = import_book(path)
     except (ImportError_, FileNotFoundError) as exc:
         print(f"импорт: {exc}", file=sys.stderr)
         return 1
 
-    payload = write_book(book, out_dir)
+    payload = write_book(book, out_dir, normalize=normalize)
     if not quiet:
+        noise_note = " — убран служебный текст" if payload["total_words"] < payload["total_words_raw"] else ""
         print(
             f"{path.name}: «{payload['title']}» — глав {len(book.chapters)}, "
-            f"слов {payload['total_words']}, файлы в {out_dir}/",
+            f"слов {payload['total_words_raw']} → {payload['total_words']} "
+            f"({payload['word_delta_pct']:+.2f} %{noise_note}), файлы в {out_dir}/",
             flush=True,
         )
-        for chapter in book.chapters:
-            print(f"  {chapter.id}.md  {chapter.title}  (слов: {chapter.words})", flush=True)
+        for chapter in payload["chapters"]:
+            print(
+                f"  {chapter['id']}.md  {chapter['title']}  (слов: {chapter['words']})",
+                flush=True,
+            )
+        for warning in payload["warnings"]:
+            print(f"  ! {warning}", file=sys.stderr)
     return 0
 
 
@@ -150,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "validate":
         return cmd_validate(args.path, quiet=args.quiet)
     if args.command == "import":
-        return cmd_import(args.path, args.out)
+        return cmd_import(args.path, args.out, normalize=args.normalize)
     return 2
 
 
