@@ -8,11 +8,15 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
 
 from btf.importers.base import Chapter
-from btf.models import MAX_VEO_DURATION_S
+from btf.models import MAX_VEO_DURATION_S, Storyboard
 
 WORDS_PER_SHOT = 25  # один шот ≈ 4–8 с экрана, это 20–30 слов текста
 MAX_PARAGRAPHS_PER_SCENE = 5
@@ -40,29 +44,34 @@ RULES = """\
 """
 
 OUTPUT_FORMAT = """\
-Ответ — только YAML-документ, без пояснений и без markdown-заборов:
+Пример формы ответа (значения — реальные, не заглушки):
+
 schema_version: "1.0"
 project:
-  id: <slug проекта>
-  title: <название>
-  book: {title: <книга>, language: ru}
+  id: steklyannyy_sad
+  title: Стеклянный сад
+  book: {title: Стеклянный сад, language: ru}
   chapters:
-    - id: <slug главы>
-      number: <номер>
-      title: <название главы>
+    - id: glava_01
+      number: 1
+      title: Дом у обрыва
       scenes:
-        - id: <sc_XX_YY>
-          order: <1..n>
-          title: <название сцены>
+        - id: sc_01_01
+          order: 1
+          title: Дом на обрыве, рассвет
           shots:
-            - id: <sh_XX_YY_ZZ>
-              order: <1..n>
-              beat: <одна фраза о происходящем>
-              engine: veo | remotion | blender
-              duration_s: <число, <= 8 для veo>
-              prompt: <промт>
-              negative_prompt: <для veo>
+            - id: sh_01_01_01
+              order: 1
+              beat: общий план дома в тумане
+              engine: veo
+              duration_s: 8
+              prompt: wide shot of a cliff house in fog, slow push in, cold light
+              negative_prompt: text, watermark, distorted hands
               status: planned
+              audio: {mode: none}
+
+Верни ровно такую структуру, но со своими значениями: настоящие id, числа,
+названия и промты. Шаблонные значения (<...>) и пояснения вокруг YAML запрещены.
 """
 
 
@@ -246,3 +255,61 @@ id: {chapter.id}
 {chapter.text}
 \"\"\"
 """
+
+
+def read_chapter_file(path: Path) -> Chapter:
+    """chapters/<id>.md → Chapter: первый заголовок '# …' — название главы."""
+    raw = path.read_text(encoding="utf-8")
+    first, _, rest = raw.partition("\n")
+    if first.startswith("# "):
+        title = first[2:].strip()
+        body = rest.strip()
+    else:
+        title = path.stem
+        body = raw.strip()
+    return Chapter(
+        id=path.stem,
+        number=chapter_number(path.parent, path.stem),
+        title=title,
+        text=body,
+    )
+
+
+def chapter_number(chapters_dir: Path, chapter_id: str) -> int:
+    """Номер главы из book.json; если его нет — 1."""
+    manifest = chapters_dir / "book.json"
+    if not manifest.exists():
+        return 1
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return 1
+    for item in payload.get("chapters", []):
+        if item.get("id") == chapter_id:
+            return int(item.get("number", 1))
+    return 1
+
+
+def summarize(data: dict) -> dict:
+    """Сводка по раскадровке: шоты, секунды, разбивка по движкам, деньги за Veo."""
+    board = Storyboard.model_validate(data)
+    shots = board.project.shots
+    veo_seconds = board.project.duration_by_engine().get("veo", 0.0)
+    return {
+        "chapters": len(board.project.chapters),
+        "scenes": sum(len(chapter.scenes) for chapter in board.project.chapters),
+        "shots": len(shots),
+        "seconds": round(sum(shot.duration_s for shot in shots), 1),
+        "by_engine": board.project.duration_by_engine(),
+        "veo_seconds": round(veo_seconds, 1),
+        "veo_cost_usd": round(veo_seconds * VEO_PRICE_PER_SECOND, 2),
+    }
+
+
+def write_scene_file(data: dict, path: Path) -> None:
+    """Запись раскадровки в YAML с сохранением порядка ключей."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )

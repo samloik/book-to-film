@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,8 +13,16 @@ import yaml
 from pydantic import ValidationError as PydanticValidationError
 
 from btf import __version__
+from btf.answer import AnswerError, parse_answer
 from btf.importers import ImportError_, import_book, write_book
 from btf.models import Storyboard
+from btf.planning import (
+    build_brief,
+    draft_storyboard,
+    read_chapter_file,
+    summarize,
+    write_scene_file,
+)
 from btf.schema import (
     SchemaNotFound,
     describe,
@@ -61,6 +71,40 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_false",
         help="не чистить переносы, колонтитулы и номера страниц",
     )
+
+    planner = sub.add_parser(
+        "plan",
+        help="раскадровка главы: бриф, ответ модели или черновик",
+        description="Глава → scenes/<id>.yaml со сценами и шотами.",
+    )
+    planner.add_argument("chapter", help="id главы или путь к chapters/<id>.md")
+    planner.add_argument(
+        "--chapters",
+        type=Path,
+        default=Path("chapters"),
+        help="каталог с главами (по умолчанию chapters)",
+    )
+    planner.add_argument(
+        "--out",
+        type=Path,
+        default=Path("scenes"),
+        help="куда писать раскадровку (по умолчанию scenes)",
+    )
+    planner.add_argument(
+        "--briefs",
+        type=Path,
+        default=Path("briefs"),
+        help="куда писать брифы (по умолчанию briefs)",
+    )
+    group = planner.add_mutually_exclusive_group()
+    group.add_argument("--brief", action="store_true", help="только собрать бриф для модели")
+    group.add_argument("--from", dest="answer", type=Path, help="взять готовый ответ модели")
+    group.add_argument(
+        "--via",
+        action="store_true",
+        help="позвать Hermes one-shot и проверить ответ",
+    )
+    planner.add_argument("--quiet", action="store_true", help="печатать только ошибки")
     return parser
 
 
@@ -162,12 +206,164 @@ def cmd_import(path: Path, out_dir: Path, quiet: bool = False, normalize: bool =
     return 0
 
 
+def _validate_board(data: object) -> list[str]:
+    """Схема, затем модели — возвращает человеческие строки ошибок."""
+    problems: list[str] = []
+    errors = validate_document(data, make_validator())
+    problems.extend(describe(error) for error in errors)
+    if problems:
+        return problems
+    try:
+        Storyboard.model_validate(data)
+    except PydanticValidationError as exc:
+        for detail in exc.errors():
+            loc = ".".join(str(part) for part in detail["loc"])
+            problems.append(f"{loc}: {detail['msg']}")
+    return problems
+
+
+def _run_hermes(prompt: str, timeout: int = 300) -> str:
+    """Один вызов Hermes в режиме one-shot. Отдельная функция — её подменяют тесты."""
+    binary = shutil.which("hermes") or "hermes"
+    completed = subprocess.run(  # noqa: S603 - путь берём из PATH, аргументы списком
+        [binary, "-z", prompt],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"hermes завершился с кодом {completed.returncode}: "
+            f"{(completed.stderr or completed.stdout).strip()[:300]}"
+        )
+    return completed.stdout
+
+
+def _answer_from_model(prompt: str) -> tuple[dict | None, list[str]]:
+    """Две попытки: вторая — с текстом ошибок валидатора в промте."""
+    text = _run_hermes(prompt)
+    try:
+        data = parse_answer(text)
+    except AnswerError as exc:
+        data, problems = None, [str(exc)]
+    else:
+        problems = _validate_board(data)
+        if not problems:
+            return data, []
+
+    retry_prompt = (
+        f"{prompt}\n\nПредыдущий ответ невалиден:\n"
+        + "\n".join(f"- {problem}" for problem in problems)
+        + "\nВерни исправленный документ целиком, только YAML."
+    )
+    text = _run_hermes(retry_prompt)
+    try:
+        data = parse_answer(text)
+    except AnswerError as exc:
+        return None, [str(exc)]
+    problems = _validate_board(data)
+    return (data, []) if not problems else (None, problems)
+
+
+def cmd_plan(
+    chapter: str,
+    chapters_dir: Path = Path("chapters"),
+    out_dir: Path = Path("scenes"),
+    briefs_dir: Path = Path("briefs"),
+    mode: str = "draft",
+    answer: Path | None = None,
+    quiet: bool = False,
+) -> int:
+    source = Path(chapter)
+    if not source.exists():
+        source = chapters_dir / f"{chapter}.md"
+    if not source.exists():
+        print(f"глава не найдена: {chapter} (искал {source})", file=sys.stderr)
+        return 1
+
+    try:
+        parsed = read_chapter_file(source)
+    except OSError as exc:
+        print(f"не читается {source}: {exc}", file=sys.stderr)
+        return 1
+
+    if mode == "brief":
+        brief_path = briefs_dir / f"{parsed.id}.md"
+        brief_path.parent.mkdir(parents=True, exist_ok=True)
+        brief_path.write_text(build_brief(parsed), encoding="utf-8")
+        if not quiet:
+            print(f"бриф: {brief_path} ({len(parsed.text.split())} слов главы)", flush=True)
+        return 0
+
+    if mode == "from":
+        if answer is None:
+            print("нужен файл с ответом модели: --from <файл>", file=sys.stderr)
+            return 1
+        try:
+            data = parse_answer(answer.read_text(encoding="utf-8"))
+        except (OSError, AnswerError) as exc:
+            print(f"ответ не разобран: {exc}", file=sys.stderr)
+            return 1
+        problems = _validate_board(data)
+        if problems:
+            for problem in problems:
+                print(f"  {problem}", file=sys.stderr)
+            print("ответ не прошёл валидацию, файл не записан", file=sys.stderr)
+            return 1
+    elif mode == "via":
+        try:
+            data, problems = _answer_from_model(build_brief(parsed))
+        except (RuntimeError, subprocess.SubprocessError) as exc:
+            print(f"модель недоступна: {exc}", file=sys.stderr)
+            return 1
+        if data is None:
+            for problem in problems:
+                print(f"  {problem}", file=sys.stderr)
+            print("модель дважды вернула невалидный ответ, файл не записан", file=sys.stderr)
+            return 1
+    else:
+        data = draft_storyboard(parsed)
+
+    target = out_dir / f"{parsed.id}.yaml"
+    write_scene_file(data, target)
+
+    problems = _validate_board(read_document(target))
+    if problems:
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        print(f"записанный файл не прошёл валидацию: {target}", file=sys.stderr)
+        return 1
+
+    if not quiet:
+        info = summarize(data)
+        engines = ", ".join(f"{name} {seconds:.0f}с" for name, seconds in info["by_engine"].items())
+        print(
+            f"{target}: сцен {info['scenes']}, шотов {info['shots']}, "
+            f"{info['seconds']:.1f} с ({engines}); Veo {info['veo_seconds']:.0f} с = "
+            f"{info['veo_cost_usd']:.2f} $",
+            flush=True,
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
         return cmd_validate(args.path, quiet=args.quiet)
     if args.command == "import":
         return cmd_import(args.path, args.out, normalize=args.normalize)
+    if args.command == "plan":
+        mode = "brief" if args.brief else "via" if args.via else "from" if args.answer else "draft"
+        return cmd_plan(
+            args.chapter,
+            chapters_dir=args.chapters,
+            out_dir=args.out,
+            briefs_dir=args.briefs,
+            mode=mode,
+            answer=args.answer,
+            quiet=args.quiet,
+        )
     return 2
 
 
