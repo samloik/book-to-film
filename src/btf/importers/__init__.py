@@ -12,12 +12,16 @@ from btf.importers.base import (
     UnsupportedFormat,
     write_book,
 )
+from btf.importers.docx_import import import_docx
 from btf.importers.epub_import import import_epub
 from btf.importers.fb2_import import import_fb2
+from btf.importers.pdf_import import import_pdf
 
 ADAPTERS = {
     ".epub": import_epub,
     ".fb2": import_fb2,
+    ".pdf": import_pdf,
+    ".docx": import_docx,
 }
 
 SUPPORTED = tuple(sorted(ADAPTERS))

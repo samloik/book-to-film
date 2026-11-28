@@ -141,7 +141,7 @@ def cmd_import(path: Path, out_dir: Path, quiet: bool = False) -> int:
             flush=True,
         )
         for chapter in book.chapters:
-            print(f"  {chapter.id}.md  {chapter.title}  ({chapter.words} слов)", flush=True)
+            print(f"  {chapter.id}.md  {chapter.title}  (слов: {chapter.words})", flush=True)
     return 0
 
 
