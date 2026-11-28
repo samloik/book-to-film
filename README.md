@@ -1,0 +1,64 @@
+# Book to Film
+
+Пайплайн экранизации книги: текст → раскадровка → клипы → финальный фильм.
+Оркестратор — [Hermes Agent](https://github.com/NousResearch/hermes-agent), рендер-движки —
+Veo, Remotion и Blender, сборка — FFmpeg.
+
+## Схема пайплайна
+
+```
+книга (EPUB/FB2/PDF/DOCX)
+      │  btf import
+      ▼
+chapters/*.md + book.json          главы, метаданные, сверка по числу слов
+      │  btf plan
+      ▼
+scenes/<chapter>.yaml              раскадровка: Project → Chapter → Scene → Shot
+      │  btf validate
+      ▼
+валидная раскадровка               одна схема для всех движков
+      │  btf cost
+      ▼
+build/cost-report.md               прогноз денег до первого платного вызова
+      │  btf render
+      ▼
+clips/<shot_id>.mp4                veo | remotion | blender, DRY_RUN по умолчанию
+      │  btf assemble
+      ▼
+build/film.mp4 + report.json       склейка, звук, титры
+```
+
+## Структура
+
+| Путь | Назначение |
+|---|---|
+| `src/btf/` | пакет пайплайна (CLI `btf`) |
+| `schema/` | JSON Schema раскадровки — контракт между этапами |
+| `chapters/` | главы после импорта (в git не попадают: текст книги) |
+| `scenes/` | раскадровки по главам, YAML, версионируются |
+| `clips/` | рендеры шотов (в git не попадают) |
+| `build/` | финальная сборка и отчёты (в git не попадают) |
+| `examples/reference/` | эталонная раскадровка руками, образец качества |
+| `tests/` | тесты |
+| `docs/` | проектные заметки |
+
+## Быстрый старт
+
+```bash
+make setup     # venv и зависимости разработки
+make check     # ruff + pytest
+```
+
+Единственный обязательный ключ — `GOOGLE_API_KEY` для Veo; без него всё работает
+в `DRY_RUN=1` на заглушках FFmpeg. Переменные окружения — в `.env` (шаблон: `.env.example`).
+
+## Ограничения хоста
+
+- GPU нет: Blender-сцены рендерятся на CPU, тяжёлые сцены — в облако
+- системный Node 12: Remotion требует Node 18+, ставится через nvm (`.nvmrc`)
+- Veo платный: 0,40 $ за секунду с аудио, поэтому сначала `btf cost`, потом `btf render`
+
+## План работ
+
+Борда: plan-manager, план `book_to_film_karkas_proekta_i_skhema_stsen`
+(истории: скелет и окружение → схема сцен → импорт → шот-лист → стоимость → заглушки и сборка).

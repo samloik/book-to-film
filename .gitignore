@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# секреты и локальные настройки
+.env
+
+# медиа и артефакты рендера
+build/
+clips/
+
+# текст книги в публичный репозиторий не кладём
+chapters/*
+!chapters/.gitkeep
+
+.DS_Store
