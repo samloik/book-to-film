@@ -9,6 +9,7 @@ description = "Экранизация книги: текст → раскадр�
 requires-python = ">=3.10"
 dependencies = [
     "pydantic>=2.7",
+    "pydantic-settings>=2.3",
     "jsonschema>=4.22",
     "pymupdf>=1.24",
     "python-docx>=1.1",

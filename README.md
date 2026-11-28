@@ -54,6 +54,20 @@ make check     # ruff + pytest
 Единственный обязательный ключ — `GOOGLE_API_KEY` для Veo; без него всё работает
 в `DRY_RUN=1` на заглушках FFmpeg. Переменные окружения — в `.env` (шаблон: `.env.example`).
 
+## Конфигурация
+
+Настройки (пути, лимиты, движки) — в `config.yaml`, секреты — только в `.env`:
+
+```
+config.yaml   пути каталогов, max_shot_duration_s, движки, max_budget_usd
+.env          GOOGLE_API_KEY, DRY_RUN (в git не попадает)
+BTF_CONFIG    переменная окружения: путь к другому config.yaml
+```
+
+Приоритет: аргументы → окружение → `.env` → `config.yaml` → дефолты модели.
+Защита от случайных трат: `effective_dry_run` остаётся True, пока нет ключа,
+даже при `DRY_RUN=0`; перед платным вызовом код обязан звать `settings.require_live_mode()`.
+
 ## Ограничения хоста
 
 - GPU нет: Blender-сцены рендерятся на CPU, тяжёлые сцены — в облако

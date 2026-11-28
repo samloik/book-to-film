@@ -1,0 +1,26 @@
+# Настройки пайплайна. Секреты сюда не пишем — они живут в .env
+
+project_name: book-to-film
+
+# 1 — только заглушки FFmpeg, ни одного платного вызова
+dry_run: true
+
+paths:
+  chapters: chapters
+  scenes: scenes
+  clips: clips
+  build: build
+  reference: examples/reference
+
+render:
+  engines:
+    - veo
+    - remotion
+    - blender
+  max_shot_duration_s: 8
+  veo_model: veo-3.1-generate-001
+
+budget:
+  # потолок трат на один прогон пайплайна
+  max_budget_usd: 25.0
+  warn_at_percent: 80
