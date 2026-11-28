@@ -11,6 +11,7 @@ import yaml
 from pydantic import ValidationError as PydanticValidationError
 
 from btf import __version__
+from btf.importers import ImportError_, import_book, write_book
 from btf.models import Storyboard
 from btf.schema import (
     SchemaNotFound,
@@ -40,6 +41,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--quiet",
         action="store_true",
         help="печатать только ошибки",
+    )
+
+    importer = sub.add_parser(
+        "import",
+        help="разобрать книгу на главы",
+        description="EPUB/FB2 → chapters/<id>.md + book.json",
+    )
+    importer.add_argument("path", type=Path, help="файл книги")
+    importer.add_argument(
+        "--out",
+        type=Path,
+        default=Path("chapters"),
+        help="каталог для глав (по умолчанию chapters)",
     )
     return parser
 
@@ -112,10 +126,31 @@ def cmd_validate(paths: list[Path], quiet: bool = False) -> int:
     return 0
 
 
+def cmd_import(path: Path, out_dir: Path, quiet: bool = False) -> int:
+    try:
+        book = import_book(path)
+    except (ImportError_, FileNotFoundError) as exc:
+        print(f"импорт: {exc}", file=sys.stderr)
+        return 1
+
+    payload = write_book(book, out_dir)
+    if not quiet:
+        print(
+            f"{path.name}: «{payload['title']}» — глав {len(book.chapters)}, "
+            f"слов {payload['total_words']}, файлы в {out_dir}/",
+            flush=True,
+        )
+        for chapter in book.chapters:
+            print(f"  {chapter.id}.md  {chapter.title}  ({chapter.words} слов)", flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
         return cmd_validate(args.path, quiet=args.quiet)
+    if args.command == "import":
+        return cmd_import(args.path, args.out)
     return 2
 
 
