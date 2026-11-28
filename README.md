@@ -74,6 +74,21 @@ BTF_CONFIG    переменная окружения: путь к другом�
 - системный Node 12: Remotion требует Node 18+, ставится через nvm (`.nvmrc`)
 - Veo платный: 0,40 $ за секунду с аудио, поэтому сначала `btf cost`, потом `btf render`
 
+## Node для Remotion
+
+Системный `/usr/bin/node` — v12, его не трогаем: на нём висят системные пакеты.
+Node 20 живёт в `~/.nvm` рядом:
+
+```bash
+nvm install 20          # один раз, версия уже стоит
+nvm use                 # читает .nvmrc из корня проекта → Node 20
+node -v                 # v20.x
+npx remotion --version  # доступен после установки зависимостей фронтенда
+```
+
+`nvm use` без аргументов берёт версию из `.nvmrc` (сейчас `20`). Проверка, что
+системный Node цел: `/usr/bin/node -v` → `v12.22.9`.
+
 ## План работ
 
 Борда: plan-manager, план `book_to_film_karkas_proekta_i_skhema_stsen`
