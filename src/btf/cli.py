@@ -14,6 +14,16 @@ from pydantic import ValidationError as PydanticValidationError
 
 from btf import __version__
 from btf.answer import AnswerError, parse_answer
+from btf.forecast import (
+    SCENARIOS,
+    SECONDS_PER_1000_WORDS,
+    SHOT_SECONDS,
+    ForecastError,
+    compare_with_scene,
+    forecast_book,
+    load_book,
+    render_report,
+)
 from btf.importers import ImportError_, import_book, write_book
 from btf.models import Storyboard
 from btf.planning import (
@@ -121,6 +131,41 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cost.add_argument("--json", action="store_true", help="вывести смету в JSON")
     cost.add_argument("--no-llm", action="store_true", help="не учитывать проход моделью")
+
+    forecaster = sub.add_parser(
+        "forecast",
+        help="прогноз стоимости книги до рендера",
+        description="Слова книги → секунды экрана → деньги по трём сценариям.",
+    )
+    forecaster.add_argument(
+        "book",
+        type=Path,
+        help="каталог глав с book.json или сам book.json",
+    )
+    forecaster.add_argument(
+        "--report",
+        type=Path,
+        default=Path("build/cost-report.md"),
+        help="куда писать отчёт (по умолчанию build/cost-report.md)",
+    )
+    forecaster.add_argument(
+        "--scenes",
+        type=Path,
+        default=Path("scenes"),
+        help="каталог раскадровок для сверки первой главы",
+    )
+    forecaster.add_argument(
+        "--seconds-per-1000",
+        type=float,
+        default=SECONDS_PER_1000_WORDS,
+        help="секунд экрана на 1000 слов текста",
+    )
+    forecaster.add_argument(
+        "--shot-seconds",
+        type=float,
+        default=SHOT_SECONDS,
+        help="средняя длина шота в секундах",
+    )
     return parser
 
 
@@ -435,6 +480,56 @@ def cmd_cost(
     return 0
 
 
+def cmd_forecast(
+    book_path: Path,
+    report_path: Path = Path("build/cost-report.md"),
+    scenes_dir: Path = Path("scenes"),
+    seconds_per_1000: float = SECONDS_PER_1000_WORDS,
+    shot_seconds: float = SHOT_SECONDS,
+) -> int:
+    chapters_dir = book_path if book_path.is_dir() else book_path.parent
+    try:
+        book = load_book(chapters_dir)
+        prices = load_prices()
+    except (ForecastError, PricesError) as exc:
+        print(f"прогноз: {exc}", file=sys.stderr)
+        return 1
+
+    forecast = forecast_book(
+        book,
+        prices,
+        seconds_per_1000=seconds_per_1000,
+        shot_seconds=shot_seconds,
+    )
+    comparison = compare_with_scene(forecast, scenes_dir)
+    report = render_report(forecast, comparison)
+
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report, encoding="utf-8")
+
+    print(
+        f"Глав: {len(forecast.chapters)}, слов: {forecast.words}, "
+        f"{forecast.seconds / 60:.1f} мин экрана",
+        flush=True,
+    )
+    for label, share in SCENARIOS.values():
+        totals = forecast.scenario_total(share)
+        print(
+            f"  {label:26} {totals['shots']:5} шотов, "
+            f"Veo {totals['veo_seconds']:6.0f} с = {totals['total_usd']:8.2f} $",
+            flush=True,
+        )
+    if comparison:
+        print(
+            f"  сверка с {comparison['chapter_id']}: прогноз "
+            f"{comparison['predicted_seconds']:.0f} с, факт {comparison['actual_seconds']:.0f} с "
+            f"({comparison['delta_pct']:+.1f} %)",
+            flush=True,
+        )
+    print(f"отчёт: {report_path}", flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
@@ -458,6 +553,14 @@ def main(argv: list[str] | None = None) -> int:
             retries=args.retries,
             as_json=args.json,
             with_llm=not args.no_llm,
+        )
+    if args.command == "forecast":
+        return cmd_forecast(
+            args.book,
+            report_path=args.report,
+            scenes_dir=args.scenes,
+            seconds_per_1000=args.seconds_per_1000,
+            shot_seconds=args.shot_seconds,
         )
     return 2
 
