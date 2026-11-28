@@ -17,11 +17,11 @@ import yaml
 
 from btf.importers.base import Chapter
 from btf.models import MAX_VEO_DURATION_S, Storyboard
+from btf.pricing import Prices, PricesError, load_prices
 
 WORDS_PER_SHOT = 25  # один шот ≈ 4–8 с экрана, это 20–30 слов текста
 MAX_PARAGRAPHS_PER_SCENE = 5
 MAX_SHOTS_PER_SCENE = 4
-VEO_PRICE_PER_SECOND = 0.40
 
 SENTENCE_RE = re.compile(r"(?<=[.!?…])\s+")
 DIALOGUE_RE = re.compile(r"[«\"“]([^»\"”]{3,300})[»\"”]")
@@ -85,9 +85,11 @@ class ShotDraft:
     dialogue: str | None
     sfx: bool
 
-    @property
-    def cost_usd(self) -> float:
-        return round(self.duration_s * VEO_PRICE_PER_SECOND, 2) if self.engine == "veo" else 0.0
+    def cost_usd(self, veo_price: float | None) -> float:
+        """Цена шота: только Veo стоит денег, ставка приходит из prices.yaml."""
+        if self.engine != "veo" or not veo_price:
+            return 0.0
+        return round(self.duration_s * veo_price, 2)
 
 
 def split_sentences(text: str) -> list[str]:
@@ -168,8 +170,16 @@ def draft_storyboard(
     project_id: str = "chernovik",
     project_title: str = "Черновик раскадровки",
     book_title: str = "Без названия",
+    prices: Prices | None = None,
 ) -> dict:
     """Глава → словарь, совместимый со схемой (schema_version 1.0)."""
+    if prices is None:
+        try:
+            prices = load_prices()
+        except PricesError:
+            prices = None
+    veo_price = prices.veo.with_audio_per_second if prices else None
+
     paragraphs = [part.strip() for part in chapter.text.split("\n\n") if part.strip()]
     groups = chunk(paragraphs, MAX_PARAGRAPHS_PER_SCENE) or [[chapter.text.strip()]]
 
@@ -202,7 +212,11 @@ def draft_storyboard(
                             if shot.dialogue
                             else {"mode": "sfx"} if shot.sfx else {"mode": "none"}
                         ),
-                        **({"cost": {"estimated_usd": shot.cost_usd}} if shot.cost_usd else {}),
+                        **(
+                            {"cost": {"estimated_usd": shot.cost_usd(veo_price)}}
+                            if shot.cost_usd(veo_price)
+                            else {}
+                        ),
                     }
                     for shot_index, shot in enumerate(shots, start=1)
                 ],
@@ -295,6 +309,10 @@ def summarize(data: dict) -> dict:
     board = Storyboard.model_validate(data)
     shots = board.project.shots
     veo_seconds = board.project.duration_by_engine().get("veo", 0.0)
+    try:
+        veo_price = load_prices().veo.with_audio_per_second
+    except PricesError:
+        veo_price = 0.0
     return {
         "chapters": len(board.project.chapters),
         "scenes": sum(len(chapter.scenes) for chapter in board.project.chapters),
@@ -302,7 +320,7 @@ def summarize(data: dict) -> dict:
         "seconds": round(sum(shot.duration_s for shot in shots), 1),
         "by_engine": board.project.duration_by_engine(),
         "veo_seconds": round(veo_seconds, 1),
-        "veo_cost_usd": round(veo_seconds * VEO_PRICE_PER_SECOND, 2),
+        "veo_cost_usd": round(veo_seconds * veo_price, 2),
     }
 
 

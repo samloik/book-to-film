@@ -23,6 +23,7 @@ from btf.planning import (
     summarize,
     write_scene_file,
 )
+from btf.pricing import PricesError, estimate, format_estimate, load_prices
 from btf.schema import (
     SchemaNotFound,
     describe,
@@ -105,6 +106,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="позвать Hermes one-shot и проверить ответ",
     )
     planner.add_argument("--quiet", action="store_true", help="печатать только ошибки")
+
+    cost = sub.add_parser(
+        "cost",
+        help="оценка стоимости по раскадровке",
+        description="Считает шоты, секунды и деньги по ценам из prices.yaml.",
+    )
+    cost.add_argument("path", nargs="+", type=Path, help="файл или каталог раскадровок")
+    cost.add_argument(
+        "--retries",
+        type=float,
+        default=1.5,
+        help="коэффициент перегенераций для пессимистичной оценки (по умолчанию 1.5)",
+    )
+    cost.add_argument("--json", action="store_true", help="вывести смету в JSON")
+    cost.add_argument("--no-llm", action="store_true", help="не учитывать проход моделью")
     return parser
 
 
@@ -347,6 +363,78 @@ def cmd_plan(
     return 0
 
 
+def cmd_cost(
+    paths: list[Path],
+    retries: float = 1.5,
+    as_json: bool = False,
+    with_llm: bool = True,
+) -> int:
+    try:
+        prices = load_prices()
+    except PricesError as exc:
+        print(f"цены: {exc}", file=sys.stderr)
+        return 2
+
+    totals = {"render_usd": 0.0, "expected_usd": 0.0, "pessimistic_usd": 0.0}
+    merged_lines: dict[str, dict[str, float]] = {}
+    files = 0
+
+    for target in paths:
+        try:
+            candidates = list(iter_candidates(target))
+        except FileNotFoundError as exc:
+            print(f"ошибка: {exc}", file=sys.stderr)
+            return 1
+        for file in candidates:
+            data = read_document(file)
+            problems = _validate_board(data)
+            if problems:
+                for problem in problems:
+                    print(f"{file}: {problem}", file=sys.stderr)
+                return 1
+
+            board = Storyboard.model_validate(data)
+            estimate_ = estimate(board, prices, retry_factor=retries, with_llm=with_llm)
+            files += 1
+
+            if not as_json:
+                print(f"\n{file}", flush=True)
+                print(format_estimate(estimate_), flush=True)
+
+            totals["render_usd"] += estimate_.render_usd
+            totals["expected_usd"] += estimate_.expected_usd
+            totals["pessimistic_usd"] += estimate_.pessimistic_usd
+            for engine, line in estimate_.lines.items():
+                bucket = merged_lines.setdefault(engine, {"shots": 0, "seconds": 0.0, "usd": 0.0})
+                bucket["shots"] += line.shots
+                bucket["seconds"] += line.seconds
+                bucket["usd"] += line.usd
+
+    if files == 0:
+        print("нет файлов для расчёта", file=sys.stderr)
+        return 1
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "files": files,
+                    "currency": prices.currency,
+                    "prices_checked_at": prices.checked_at,
+                    "lines": merged_lines,
+                    "totals": {key: round(value, 2) for key, value in totals.items()},
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    elif files > 1:
+        print(f"\nвсего по {files} файлам: {totals['expected_usd']:.2f} $ "
+              f"(запас {totals['pessimistic_usd']:.2f} $)", flush=True)
+
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
@@ -363,6 +451,13 @@ def main(argv: list[str] | None = None) -> int:
             mode=mode,
             answer=args.answer,
             quiet=args.quiet,
+        )
+    if args.command == "cost":
+        return cmd_cost(
+            args.path,
+            retries=args.retries,
+            as_json=args.json,
+            with_llm=not args.no_llm,
         )
     return 2
 
