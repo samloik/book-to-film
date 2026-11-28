@@ -68,6 +68,29 @@ BTF_CONFIG    переменная окружения: путь к другом�
 Защита от случайных трат: `effective_dry_run` остаётся True, пока нет ключа,
 даже при `DRY_RUN=0`; перед платным вызовом код обязан звать `settings.require_live_mode()`.
 
+## Схема раскадровки
+
+`schema/scene.schema.json` (JSON Schema 2020-12) — единственный контракт между этапами:
+
+```
+project
+└── chapters[]            id, number, title, source_file
+    └── scenes[]          id, order, title, location, time_of_day, synopsis
+        └── shots[]       id, order, beat, engine, duration_s, prompt,
+                          negative_prompt, refs[], audio, status, cost, output
+```
+
+Жёсткие правила, зашитые в схему:
+
+- `engine` — только `veo`, `remotion`, `blender`
+- шот на Veo не длиннее **8 с** (`if engine == veo → duration_s <= 8`), остальные — до 60 с
+- `status: rendered` требует `output` и `cost` — отрендеренный шот не может быть без файла и цены
+- лишние поля запрещены: опечатка в имени поля валит проверку, а не теряется молча
+- `refs` — не больше 3, `audio.mode` — `none | dialogue | sfx | music | mixed`
+
+Примеры: `schema/examples/basic.json`, `three-engines.json`, `with-audio.json`;
+негативный кейс — `invalid-veo-duration.json` (Veo на 12 с).
+
 ## Ограничения хоста
 
 - GPU нет: Blender-сцены рендерятся на CPU, тяжёлые сцены — в облако

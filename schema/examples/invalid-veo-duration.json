@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "id": "sample_invalid_veo_12s",
+    "title": "Негативный кейс: Veo длиннее 8 секунд",
+    "book": {
+      "title": "Проверочная книга",
+      "language": "ru"
+    },
+    "chapters": [
+      {
+        "id": "glava_04",
+        "number": 4,
+        "title": "Дорога",
+        "source_file": "chapters/glava_04.md",
+        "scenes": [
+          {
+            "id": "sc_04_road",
+            "order": 1,
+            "title": "Дорога в поле",
+            "shots": [
+              {
+                "id": "sh_04_road_long",
+                "order": 1,
+                "beat": "долгий проезд камерой вдоль дороги",
+                "engine": "veo",
+                "duration_s": 12,
+                "prompt": "long tracking shot along a dirt road at golden hour",
+                "status": "planned",
+                "audio": { "mode": "none" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

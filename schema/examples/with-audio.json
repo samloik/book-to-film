@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "id": "sample_with_audio",
+    "title": "Аудио, референсы и готовый рендер",
+    "book": {
+      "title": "Проверочная книга",
+      "language": "ru"
+    },
+    "chapters": [
+      {
+        "id": "glava_03",
+        "number": 3,
+        "title": "Разговор",
+        "source_file": "chapters/glava_03.md",
+        "scenes": [
+          {
+            "id": "sc_03_kuhnya",
+            "order": 1,
+            "title": "Кухня, вечер",
+            "location": "кухня",
+            "time_of_day": "evening",
+            "shots": [
+              {
+                "id": "sh_03_dialogue",
+                "order": 1,
+                "beat": "героиня отвечает, не поднимая глаз",
+                "engine": "veo",
+                "duration_s": 8,
+                "prompt": "medium shot, woman at a kitchen table answers without looking up, warm lamp light, shallow depth of field",
+                "negative_prompt": "text, watermark, distorted hands",
+                "refs": [
+                  {
+                    "kind": "image",
+                    "uri": "examples/reference/heroine_face.jpg",
+                    "note": "лицо героини, фронтальный портрет"
+                  },
+                  {
+                    "kind": "image",
+                    "uri": "examples/reference/kitchen.jpg",
+                    "note": "локация: та же кухня, вечерний свет"
+                  }
+                ],
+                "audio": {
+                  "mode": "dialogue",
+                  "text": "Я не поеду. И ты знаешь почему.",
+                  "voice": "ru-female-warm"
+                },
+                "status": "rendered",
+                "cost": {
+                  "estimated_usd": 3.2,
+                  "actual_usd": 3.2
+                },
+                "output": {
+                  "path": "clips/sh_03_dialogue.mp4",
+                  "checksum": "9f2c7b1d4e5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+                  "rendered_at": "2026-11-28T09:15:00Z"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

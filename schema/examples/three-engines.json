@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "id": "sample_three_engines",
+    "title": "Три движка в одной сцене",
+    "book": {
+      "title": "Проверочная книга",
+      "author": "Тест",
+      "language": "ru"
+    },
+    "chapters": [
+      {
+        "id": "glava_02",
+        "number": 2,
+        "title": "Мастерская",
+        "source_file": "chapters/glava_02.md",
+        "scenes": [
+          {
+            "id": "sc_02_masterskaya",
+            "order": 1,
+            "title": "Мастерская ночью",
+            "location": "мастерская",
+            "time_of_day": "night",
+            "synopsis": "Герой собирает механизм, на стене проступает схема.",
+            "shots": [
+              {
+                "id": "sh_02_hands",
+                "order": 1,
+                "beat": "руки собирают механизм",
+                "engine": "veo",
+                "duration_s": 6,
+                "prompt": "close-up of hands assembling a brass mechanism on a wooden workbench",
+                "negative_prompt": "text, watermark, extra fingers",
+                "status": "planned",
+                "audio": { "mode": "sfx" }
+              },
+              {
+                "id": "sh_02_schema_title",
+                "order": 2,
+                "beat": "титр с названием главы",
+                "engine": "remotion",
+                "duration_s": 4,
+                "prompt": "title card: 'Мастерская', fade in over dark background with grain",
+                "status": "planned",
+                "audio": { "mode": "music" }
+              },
+              {
+                "id": "sh_02_wall_scheme",
+                "order": 3,
+                "beat": "на стене проступает объёмная схема",
+                "engine": "blender",
+                "duration_s": 7,
+                "prompt": "3D wireframe schematic glowing on a plaster wall, slow camera orbit",
+                "status": "planned",
+                "audio": { "mode": "none" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

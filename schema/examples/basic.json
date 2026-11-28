@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "id": "sample_basic",
+    "title": "Минимальный пример",
+    "book": {
+      "title": "Проверочная книга",
+      "language": "ru"
+    },
+    "chapters": [
+      {
+        "id": "glava_01",
+        "number": 1,
+        "title": "Начало",
+        "source_file": "chapters/glava_01.md",
+        "scenes": [
+          {
+            "id": "sc_01_most",
+            "order": 1,
+            "title": "Мост на рассвете",
+            "location": "старый мост",
+            "time_of_day": "dawn",
+            "shots": [
+              {
+                "id": "sh_01_most_wide",
+                "order": 1,
+                "beat": "общий план моста в тумане",
+                "engine": "veo",
+                "duration_s": 8,
+                "prompt": "cinematic wide shot of an old stone bridge in morning fog, slow push in",
+                "status": "planned",
+                "audio": { "mode": "none" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
