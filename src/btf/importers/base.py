@@ -47,6 +47,7 @@ class BookMeta:
 class ImportedBook:
     meta: BookMeta
     chapters: list[Chapter] = field(default_factory=list)
+    skipped_pages: list[int] = field(default_factory=list)
 
     @property
     def words(self) -> int:
@@ -86,6 +87,13 @@ def write_book(book: ImportedBook, out_dir: Path, normalize: bool = True) -> dic
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[dict[str, object]] = []
     warnings: list[str] = []
+
+    if getattr(book, "skipped_pages", None):
+        warnings.append(
+            f"пропущено служебных страниц: {len(book.skipped_pages)} "
+            f"({', '.join(str(n) for n in book.skipped_pages[:10])}"
+            f"{'…' if len(book.skipped_pages) > 10 else ''})"
+        )
 
     repeated: set[str] = set()
     if normalize:

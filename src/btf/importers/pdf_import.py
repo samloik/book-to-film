@@ -10,6 +10,22 @@ import pymupdf
 from btf.importers.base import BookMeta, ImportedBook, ImportError_, make_chapters
 
 MIN_TEXT_CHARS = 50  # меньше — считаем, что текстового слоя нет
+SERVICE_PAGE_CHARS = 40  # страницы с таким объёмом — обложки и картинки, не текст
+LATIN_SHARE = 0.5  # если латиницы больше половины букв — это реклама, а не проза
+SERVICE_MARKERS = (
+    "эта книга принадлежит",
+    "книги в подарок",
+    "под qr-кодом",
+    "qr-код",
+    "isbn",
+    "удк",
+    "ббк",
+    "все права защищены",
+    "литературно-художественное издание",
+    "подписано в печать",
+    "тираж",
+    "заказ №",
+)
 HEADING_RATIO = 1.25  # заголовок заметно крупнее основного текста
 HEADING_MAX_CHARS = 120
 
@@ -26,6 +42,22 @@ def _median_size(doc: pymupdf.Document) -> float:
     if not sizes:
         return 0.0
     return sizes.most_common(1)[0][0]
+
+
+def is_service_page(text: str) -> bool:
+    """Служебная страница: обложка, титул, выходные данные, реклама, QR."""
+    stripped = text.strip()
+    if len(stripped) < SERVICE_PAGE_CHARS:
+        return True
+    lowered = stripped.lower()
+    if any(marker in lowered for marker in SERVICE_MARKERS):
+        return True
+
+    letters = [char for char in stripped if char.isalpha()]
+    if not letters:
+        return True
+    latin = sum(1 for char in letters if char.isascii())
+    return latin / len(letters) > LATIN_SHARE
 
 
 def _page_text(page: pymupdf.Page) -> str:
@@ -47,33 +79,48 @@ def _heading_lines(page: pymupdf.Page, limit: float) -> list[str]:
     return found
 
 
-def _split_by_toc(doc: pymupdf.Document) -> list[tuple[str, str]]:
+def _split_by_toc(
+    pages: list[tuple[int, pymupdf.Page, str, bool]], doc: pymupdf.Document
+) -> list[tuple[str, str]]:
     toc = [(title.strip(), page) for level, title, page in doc.get_toc(simple=True) if level == 1]
     toc = [(title, page) for title, page in toc if title]
     if not toc:
         return []
 
+    by_number = {number: text for number, _page, text, service in pages if not service}
     blocks: list[tuple[str, str]] = []
     for index, (title, start) in enumerate(toc):
         end = toc[index + 1][1] if index + 1 < len(toc) else doc.page_count + 1
-        pages = range(max(start, 1), min(end, doc.page_count + 1))
-        text = "\n\n".join(_page_text(doc[page - 1]) for page in pages)
+        span = range(max(start, 1), min(end, doc.page_count + 1))
+        texts = [by_number[number] for number in span if number in by_number]
+        text = "\n\n".join(texts)
         if text.strip():
             blocks.append((title, text))
     return blocks
 
 
-def _split_by_font(doc: pymupdf.Document) -> list[tuple[str, str]]:
-    base = _median_size(doc)
+def _split_by_font(pages: list[tuple[int, pymupdf.Page, str, bool]]) -> list[tuple[str, str]]:
+    text_pages = [(page, text) for _number, page, text, service in pages if not service]
+    if not text_pages:
+        return []
+
+    sizes: Counter[float] = Counter()
+    for page, _text in text_pages:
+        for block in page.get_text("dict")["blocks"]:
+            for line in block.get("lines", []):
+                for span in line.get("spans", []):
+                    content = span.get("text", "").strip()
+                    if content:
+                        sizes[round(float(span["size"]), 1)] += len(content)
+    base = sizes.most_common(1)[0][0] if sizes else 0.0
     limit = base * HEADING_RATIO
+
     blocks: list[tuple[str, str]] = []
     title = ""
     chunks: list[str] = []
-
-    for page in doc:
+    for page, page_text in text_pages:
         headings = _heading_lines(page, limit) if base else []
-        page_text = _page_text(page)
-        if headings and base:
+        if headings:
             for heading in headings:
                 page_text = page_text.replace(heading, "", 1)
             if chunks:
@@ -102,7 +149,16 @@ def import_pdf(path: Path) -> ImportedBook:
                 "Нужен OCR (tesseract), иначе главы получатся пустыми."
             )
 
-        blocks = _split_by_toc(doc) or _split_by_font(doc)
+        pages: list[tuple[int, pymupdf.Page, str, bool]] = []
+        skipped: list[int] = []
+        for number, page in enumerate(doc, start=1):
+            text = _page_text(page)
+            service = is_service_page(text)
+            if service:
+                skipped.append(number)
+            pages.append((number, page, text, service))
+
+        blocks = _split_by_toc(pages, doc) or _split_by_font(pages)
         if not blocks:
             raise ImportError_(f"в PDF {path.name} не нашлось текста по страницам")
 
@@ -116,4 +172,6 @@ def import_pdf(path: Path) -> ImportedBook:
             source_file=str(path),
         )
 
-    return ImportedBook(meta=meta, chapters=make_chapters(blocks, fallback_prefix="glava"))
+    book = ImportedBook(meta=meta, chapters=make_chapters(blocks, fallback_prefix="glava"))
+    book.skipped_pages = skipped
+    return book

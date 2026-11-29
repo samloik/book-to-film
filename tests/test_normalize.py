@@ -112,6 +112,7 @@ def test_write_book_reports_delta_and_warnings(tmp_path: Path) -> None:
     class Book:
         meta = Meta()
         chapters = []
+        skipped_pages: list[int] = []
 
     from btf.importers.base import Chapter
 
