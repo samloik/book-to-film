@@ -72,6 +72,17 @@ def parse_answer(text: str) -> dict:
             data = None
         if isinstance(data, dict):
             return data
+    # Чистый YAML без болтовни вокруг: берём как есть, даже если schema_version
+    # не первая строка (dump сортирует ключи).
+    try:
+        whole = yaml.safe_load(cleaned)
+    except yaml.YAMLError:
+        whole = None
+    if isinstance(whole, dict) and "schema_version" in whole:
+        if not set(whole) - ALLOWED_TOP_LEVEL:
+            return whole
+        # рядом с документом прилипли чужие ключи — отрежем их текстово ниже
+
     try:
         data = yaml.safe_load(extract_yaml(text))
     except yaml.YAMLError as exc:

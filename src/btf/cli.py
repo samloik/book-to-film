@@ -39,8 +39,10 @@ from btf.forecast import (
 from btf.importers import ImportError_, import_book, write_book
 from btf.models import Storyboard
 from btf.planning import (
+    OVERSPEND_FACTOR,
     build_brief,
     draft_storyboard,
+    overspend,
     read_chapter_file,
     summarize,
     write_scene_file,
@@ -129,6 +131,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="позвать Hermes one-shot и проверить ответ",
     )
     planner.add_argument("--quiet", action="store_true", help="печатать только ошибки")
+    planner.add_argument(
+        "--force",
+        action="store_true",
+        help="записать раскадровку даже при переборе по секундам",
+    )
 
     cost = sub.add_parser(
         "cost",
@@ -442,6 +449,7 @@ def cmd_plan(
     mode: str = "draft",
     answer: Path | None = None,
     quiet: bool = False,
+    force: bool = False,
 ) -> int:
     source = Path(chapter)
     if not source.exists():
@@ -492,6 +500,18 @@ def cmd_plan(
             return 1
     else:
         data = draft_storyboard(parsed)
+
+    balance = overspend(data, parsed)
+    if balance["exceeds"]:
+        message = (
+            f"{parsed.id}: перебор по секундам — {balance['actual_seconds']:.0f} с "
+            f"при прогнозе {balance['predicted_seconds']:.0f} с "
+            f"(×{balance['ratio']:.2f}, порог ×{OVERSPEND_FACTOR:g})."
+        )
+        if not force:
+            print(f"{message} Файл не записан, добавь --force чтобы сохранить.", file=sys.stderr)
+            return 1
+        print(f"{message} Записываю по --force.", file=sys.stderr)
 
     target = out_dir / f"{parsed.id}.yaml"
     write_scene_file(data, target)
@@ -871,6 +891,7 @@ def main(argv: list[str] | None = None) -> int:
             mode=mode,
             answer=args.answer,
             quiet=args.quiet,
+            force=args.force,
         )
     if args.command == "cost":
         return cmd_cost(

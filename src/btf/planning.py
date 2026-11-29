@@ -36,17 +36,57 @@ MUSIC_WORDS = ("титр", "финал", "финальные", "заголово
 REMOTION_WORDS = ("схема", "график", "таблица", "диаграмма", "карта", "план этажа", "титр")
 BLENDER_WORDS = ("3d", "макет", "объёмн", "объемн", "модель", "разрез", "голограмма")
 
-def shot_limits(chapter: Chapter) -> dict[str, float]:
-    """Сколько шотов и секунд разрешено этой главе: 1 шот на 40 слов, потолок 24."""
+OVERSPEND_FACTOR = 1.5  # во сколько раз факт может превысить прогноз без --force
+OVERSPEND_MIN_SECONDS = 30.0  # на коротких текстах прогноз шумит — проверку не включаем
+
+
+def expected_seconds(chapter: Chapter, seconds_per_1000: float | None = None) -> float:
+    """Сколько секунд экрана ожидается от главы такого объёма."""
+    if seconds_per_1000 is None:
+        from btf.forecast import SECONDS_PER_1000_WORDS
+
+        seconds_per_1000 = SECONDS_PER_1000_WORDS
     words = len(chapter.text.split())
+    return round(words / 1000 * seconds_per_1000, 1)
+
+
+def overspend(data: dict, chapter: Chapter) -> dict[str, float]:
+    """Сравнение готовой раскадровки с прогнозом по объёму текста."""
+    board = Storyboard.model_validate(data)
+    actual = round(sum(shot.duration_s for shot in board.project.shots), 1)
+    predicted = expected_seconds(chapter)
+    ratio = round(actual / predicted, 2) if predicted else 0.0
+    return {
+        "actual_seconds": actual,
+        "predicted_seconds": predicted,
+        "ratio": ratio,
+        "limit_seconds": round(predicted * OVERSPEND_FACTOR, 1),
+        "shots": len(board.project.shots),
+        "exceeds": ratio > OVERSPEND_FACTOR and predicted >= OVERSPEND_MIN_SECONDS,
+    }
+
+
+def shot_limits(chapter: Chapter) -> dict[str, float]:
+    """Сколько шотов и секунд разрешено главе.
+
+    Лимит согласован с предохранителем: секунды не могут превышать прогноз
+    больше чем в OVERSPEND_FACTOR раз, иначе бриф сам провоцирует перебор.
+    """
+    words = len(chapter.text.split())
+    predicted = expected_seconds(chapter)
+    seconds_budget = round(predicted * OVERSPEND_FACTOR, 1)
+
     by_words = -(-words // LIMIT_WORDS_PER_SHOT)  # ceil
-    shots = max(4, min(LIMIT_SHOTS_PER_CHAPTER, by_words))
+    by_seconds = int(seconds_budget // LIMIT_SECONDS_PER_SHOT)
+    shots = max(4, min(LIMIT_SHOTS_PER_CHAPTER, by_words, by_seconds))
     return {
         "words": words,
         "shots": int(shots),
         "scenes": max(1, -(-int(shots) // MAX_SHOTS_PER_SCENE)),
         "seconds": round(int(shots) * LIMIT_SECONDS_PER_SHOT, 1),
         "per_scene": MAX_SHOTS_PER_SCENE,
+        "predicted_seconds": predicted,
+        "seconds_budget": seconds_budget,
     }
 
 

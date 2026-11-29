@@ -5,7 +5,6 @@ import pytest
 from btf.importers.base import Chapter
 from btf.models import Storyboard
 from btf.planning import (
-    LIMIT_SHOTS_PER_CHAPTER,
     build_brief,
     draft_storyboard,
     shot_limits,
@@ -29,8 +28,10 @@ def test_limit_formula_words_to_shots() -> None:
     limits = shot_limits(chapter)
 
     assert limits["words"] == 1030
-    assert limits["shots"] == LIMIT_SHOTS_PER_CHAPTER  # 25 по словам, но потолок 24
-    assert limits["seconds"] == pytest.approx(LIMIT_SHOTS_PER_CHAPTER * 7.0)
+    # 74,2 с прогноза × 1,5 = 111,3 с бюджета → 15 шотов по 7 с
+    assert limits["shots"] == 15
+    assert limits["seconds"] == pytest.approx(105.0)
+    assert limits["seconds"] <= limits["seconds_budget"]
 
 
 def test_small_chapter_gets_minimum_four_shots() -> None:
@@ -43,9 +44,9 @@ def test_small_chapter_gets_minimum_four_shots() -> None:
 def test_limit_mid_size_chapter() -> None:
     limits = shot_limits(chapter_of_words(400))
 
-    assert limits["shots"] == 10
-    assert limits["scenes"] == 3  # ceil(10 / 4)
-    assert limits["seconds"] == pytest.approx(70.0)
+    assert limits["shots"] == 6
+    assert limits["scenes"] == 2
+    assert limits["seconds"] == pytest.approx(42.0)
 
 
 def test_brief_states_concrete_numbers() -> None:
@@ -54,9 +55,9 @@ def test_brief_states_concrete_numbers() -> None:
     brief = build_brief(chapter)
 
     assert "Потолок для этой главы" in brief
-    assert "шотов не больше 24" in brief
+    assert "шотов не больше 15" in brief
     assert "секунд видео" in brief
-    assert "168" in brief
+    assert "105" in brief
     assert "не больше 4 шотов в сцене" in brief
 
 
@@ -78,9 +79,10 @@ def test_draft_respects_limit() -> None:
     assert sum(shot.duration_s for shot in board.project.shots) <= limits["seconds"] * 1.15
 
 
-def test_real_chapter_limit_is_twenty_four() -> None:
-    """Регресс на «Лунный кролик»: 1034 слова — 24 шота, а не 54."""
-    chapter = chapter_of_words(1034)
+def test_real_chapter_limit_fits_budget() -> None:
+    """Регресс на «Лунный кролик»: 1034 слова — 15 шотов, а не 54."""
+    limits = shot_limits(chapter_of_words(1034))
 
-    assert shot_limits(chapter)["shots"] <= 24
+    assert limits["shots"] <= 24
+    assert limits["seconds"] <= limits["seconds_budget"]
 
