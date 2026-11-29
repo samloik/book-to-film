@@ -14,6 +14,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from btf import __version__
 from btf.answer import AnswerError, parse_answer
+from btf.assemble import AssembleError, assemble_board
 from btf.budget import (
     DEFAULT_ACTUAL_REPORT,
     DEFAULT_LEDGER,
@@ -239,6 +240,38 @@ def build_parser() -> argparse.ArgumentParser:
         dest="write_back",
         action="store_false",
         help="не обновлять статусы в раскадровке",
+    )
+
+    assembler = sub.add_parser(
+        "assemble",
+        help="собрать фильм из клипов",
+        description="Склейка по порядку раскадровки, титры, музыка, отчёт ok/missing.",
+    )
+    assembler.add_argument("path", nargs="+", type=Path, help="раскадровки")
+    assembler.add_argument(
+        "--clips",
+        type=Path,
+        default=Path("clips"),
+        help="каталог клипов (по умолчанию clips)",
+    )
+    assembler.add_argument(
+        "--out",
+        type=Path,
+        default=Path("build/film.mp4"),
+        help="итоговый файл (по умолчанию build/film.mp4)",
+    )
+    assembler.add_argument(
+        "--report",
+        type=Path,
+        default=Path("build/report.json"),
+        help="отчёт о сборке (по умолчанию build/report.json)",
+    )
+    assembler.add_argument("--title", default=None, help="титр на первых 4 секундах")
+    assembler.add_argument("--music", type=Path, default=None, help="музыкальная подложка")
+    assembler.add_argument(
+        "--allow-missing",
+        action="store_true",
+        help="собирать из готовых клипов, пропуски записать в отчёт",
     )
     return parser
 
@@ -763,6 +796,65 @@ def cmd_render(
     return 0 if total_failed == 0 else 1
 
 
+def cmd_assemble(
+    paths: list[Path],
+    clips_dir: Path = Path("clips"),
+    output: Path = Path("build/film.mp4"),
+    report_path: Path = Path("build/report.json"),
+    title: str | None = None,
+    music: Path | None = None,
+    allow_missing: bool = False,
+) -> int:
+    files: list[Path] = []
+    for target in paths:
+        try:
+            files.extend(iter_candidates(target))
+        except FileNotFoundError as exc:
+            print(f"ошибка: {exc}", file=sys.stderr)
+            return 1
+    if not files:
+        print("нет раскадровок для сборки", file=sys.stderr)
+        return 1
+
+    for file in files:
+        data = read_document(file)
+        problems = _validate_board(data)
+        if problems:
+            for problem in problems:
+                print(f"{file}: {problem}", file=sys.stderr)
+            return 1
+        board = Storyboard.model_validate(data)
+
+        try:
+            report = assemble_board(
+                board,
+                clips_dir,
+                output,
+                report_path,
+                title=title,
+                music=music,
+                allow_missing=allow_missing,
+            )
+        except AssembleError as exc:
+            print(f"сборка: {exc}", file=sys.stderr)
+            return 1
+
+        print(
+            f"{output}: {report.actual_seconds:.1f} с при плане "
+            f"{report.expected_seconds:.1f} с (разница {report.delta_seconds:+.2f} с), "
+            f"клипов {len(report.ok)}, пропусков {len(report.missing)}",
+            flush=True,
+        )
+        if report.missing:
+            print(
+                f"  пропущены: {', '.join(clip.shot_id for clip in report.missing)}",
+                file=sys.stderr,
+            )
+        print(f"  отчёт: {report_path}", flush=True)
+
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
@@ -815,6 +907,16 @@ def main(argv: list[str] | None = None) -> int:
             limit=args.limit,
             dry_run=not args.live,
             write_back=args.write_back,
+        )
+    if args.command == "assemble":
+        return cmd_assemble(
+            args.path,
+            clips_dir=args.clips,
+            output=args.out,
+            report_path=args.report,
+            title=args.title,
+            music=args.music,
+            allow_missing=args.allow_missing,
         )
     return 2
 

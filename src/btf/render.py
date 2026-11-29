@@ -150,7 +150,8 @@ def render_shot(shot: Shot, clips_dir: Path, dry_run: bool = True) -> ShotResult
 def apply_results(board: Storyboard, results: list[ShotResult], prices: Prices) -> dict:
     """Переносит статусы в раскадровку: rendered получает output и cost."""
     by_id = {item.shot_id: item for item in results}
-    data = board.model_dump(mode="json")
+    # exclude_none: схема не принимает null в необязательных полях
+    data = board.model_dump(mode="json", exclude_none=True)
 
     for chapter in data["project"]["chapters"]:
         for scene in chapter["scenes"]:

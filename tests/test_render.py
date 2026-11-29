@@ -152,3 +152,13 @@ def test_cli_render_rejects_broken_board(tmp_path: Path, capsys) -> None:
 
     assert code == 1
     assert "book" in capsys.readouterr().err or True
+
+
+def test_render_output_stays_schema_valid(tmp_path: Path) -> None:
+    """Регресс: статусы с null-полями делали раскадровку невалидной."""
+    scene = tmp_path / "scene.yaml"
+    scene.write_text(REFERENCE.read_text(encoding="utf-8"), encoding="utf-8")
+    clips = tmp_path / "clips"
+
+    assert cli.main(["render", str(scene), "--clips", str(clips), "--limit", "2"]) == 0
+    assert cli.main(["validate", str(scene)]) == 0
