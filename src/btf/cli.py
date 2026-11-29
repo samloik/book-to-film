@@ -14,6 +14,17 @@ from pydantic import ValidationError as PydanticValidationError
 
 from btf import __version__
 from btf.answer import AnswerError, parse_answer
+from btf.budget import (
+    DEFAULT_ACTUAL_REPORT,
+    DEFAULT_LEDGER,
+    BudgetError,
+    check_budget,
+    compare_plan_and_actual,
+    load_ledger,
+    record_spend,
+    write_actual_report,
+)
+from btf.config import load_settings
 from btf.forecast import (
     SCENARIOS,
     SECONDS_PER_1000_WORDS,
@@ -33,7 +44,7 @@ from btf.planning import (
     summarize,
     write_scene_file,
 )
-from btf.pricing import PricesError, estimate, format_estimate, load_prices
+from btf.pricing import Estimate, LineItem, PricesError, estimate, format_estimate, load_prices
 from btf.schema import (
     SchemaNotFound,
     describe,
@@ -165,6 +176,43 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=SHOT_SECONDS,
         help="средняя длина шота в секундах",
+    )
+
+    budget = sub.add_parser(
+        "budget",
+        help="лимит бюджета и факт против плана",
+        description="Проверка сметы против max_budget_usd, журнал трат и отчёт.",
+    )
+    budget_sub = budget.add_subparsers(dest="budget_command", required=True)
+
+    b_check = budget_sub.add_parser("check", help="проверить смету против лимита")
+    b_check.add_argument("path", nargs="+", type=Path, help="раскадровки")
+
+    b_record = budget_sub.add_parser("record", help="записать фактическую трату")
+    b_record.add_argument("--shot", required=True, help="id шота")
+    b_record.add_argument("--engine", default="veo", help="движок (по умолчанию veo)")
+    b_record.add_argument("--seconds", type=float, required=True, help="секунды рендера")
+    b_record.add_argument("--usd", type=float, default=None, help="сумма; иначе по prices.yaml")
+    b_record.add_argument(
+        "--ledger",
+        type=Path,
+        default=DEFAULT_LEDGER,
+        help="файл журнала (по умолчанию build/spend.json)",
+    )
+
+    b_report = budget_sub.add_parser("report", help="отчёт факт против плана")
+    b_report.add_argument("path", nargs="+", type=Path, help="раскадровки")
+    b_report.add_argument(
+        "--ledger",
+        type=Path,
+        default=DEFAULT_LEDGER,
+        help="файл журнала (по умолчанию build/spend.json)",
+    )
+    b_report.add_argument(
+        "--out",
+        type=Path,
+        default=DEFAULT_ACTUAL_REPORT,
+        help="куда писать отчёт (по умолчанию build/cost-actual.json)",
     )
     return parser
 
@@ -530,6 +578,93 @@ def cmd_forecast(
     return 0
 
 
+def _merge_estimates(paths: list[Path], prices, with_llm: bool = True) -> Estimate:
+    """Смета по нескольким раскадровкам как по одной книге."""
+    boards: list[Storyboard] = []
+    for target in paths:
+        for file in iter_candidates(target):
+            board = Storyboard.model_validate(read_document(file))
+            boards.append(board)
+    if not boards:
+        raise ValueError("нет раскадровок для расчёта")
+
+    merged = Estimate(currency=prices.currency)
+    for board in boards:
+        part = estimate(board, prices, with_llm=with_llm)
+        merged.llm_chapters += part.llm_chapters
+        merged.llm_usd = round(merged.llm_usd + part.llm_usd, 2)
+        for engine, line in part.lines.items():
+            bucket = merged.lines.setdefault(engine, LineItem(engine=engine))
+            bucket.shots += line.shots
+            bucket.seconds += line.seconds
+            bucket.usd += line.usd
+            bucket.priced = bucket.priced and line.priced
+    return merged
+
+
+def cmd_budget(action: str, paths: list[Path] | None = None, **kwargs) -> int:
+    if action == "record":
+        prices = load_prices()
+        seconds = float(kwargs["seconds"])
+        usd = kwargs.get("usd")
+        if usd is None:
+            engine = kwargs.get("engine", "veo")
+            rate = prices.veo.with_audio_per_second if engine == "veo" else 0.0
+            usd = round(seconds * rate, 2)
+        ledger = record_spend(
+            kwargs["ledger"],
+            shot_id=kwargs["shot"],
+            engine=kwargs.get("engine", "veo"),
+            seconds=seconds,
+            usd=float(usd),
+        )
+        print(
+            f"записано: {kwargs['shot']} {seconds:g} с = {float(usd):.2f} $, "
+            f"всего в журнале {ledger.total_usd:.2f} $",
+            flush=True,
+        )
+        return 0
+
+    paths = paths or []
+    try:
+        prices = load_prices()
+        current = _merge_estimates(paths, prices)
+    except (PricesError, ValueError, PydanticValidationError) as exc:
+        print(f"бюджет: {exc}", file=sys.stderr)
+        return 1
+
+    settings = load_settings()
+    if action == "check":
+        try:
+            verdict = check_budget(current, settings)
+        except BudgetError as exc:
+            print(f"отказ: {exc}", file=sys.stderr)
+            return 1
+        marker = "внимание: близко к лимиту" if verdict["warning"] else "в пределах лимита"
+        print(
+            f"смета {verdict['expected_usd']:.2f} $ из {verdict['limit_usd']:.2f} $ "
+            f"(запас {verdict['pessimistic_usd']:.2f} $) — {marker}",
+            flush=True,
+        )
+        return 0
+
+    ledger = load_ledger(kwargs["ledger"])
+    report = compare_plan_and_actual(current, ledger)
+    write_actual_report(report, kwargs["out"])
+    print(
+        f"план {report['plan_usd']:.2f} $, факт {report['actual_usd']:.2f} $, "
+        f"разница {report['delta_usd']:+.2f} $ → {kwargs['out']}",
+        flush=True,
+    )
+    for engine, line in report["engines"].items():
+        print(
+            f"  {engine:9} план {line['plan_usd']:8.2f} $ / факт {line['actual_usd']:8.2f} $ "
+            f"({line['plan_shots']} → {line['actual_shots']} шотов)",
+            flush=True,
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
@@ -562,6 +697,19 @@ def main(argv: list[str] | None = None) -> int:
             seconds_per_1000=args.seconds_per_1000,
             shot_seconds=args.shot_seconds,
         )
+    if args.command == "budget":
+        if args.budget_command == "record":
+            return cmd_budget(
+                "record",
+                shot=args.shot,
+                engine=args.engine,
+                seconds=args.seconds,
+                usd=args.usd,
+                ledger=args.ledger,
+            )
+        if args.budget_command == "check":
+            return cmd_budget("check", args.path)
+        return cmd_budget("report", args.path, ledger=args.ledger, out=args.out)
     return 2
 
 

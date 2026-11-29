@@ -180,6 +180,26 @@ btf forecast chapters/ --report build/cost-report.md
 
 Допущения меняются флагами `--seconds-per-1000` и `--shot-seconds`.
 
+## Лимит бюджета и факт против плана
+
+```bash
+btf budget check scenes/                       # отказ, если смета выше max_budget_usd
+btf budget record --shot sh_01 --seconds 8     # записать фактическую трату
+btf budget report scenes/ --out build/cost-actual.json
+```
+
+```
+$ btf budget check examples/reference/steklyannyy_sad.yaml   # лимит 0
+отказ: смета 20.04 $ превышает лимит 0.00 $ (запас 20.04 $). Рендер не запущен.
+
+$ btf budget check examples/reference/steklyannyy_sad.yaml   # лимит 25
+смета 20.04 $ из 25.00 $ (запас 20.04 $) — внимание: близко к лимиту
+```
+
+- лимит — `budget.max_budget_usd` в `config.yaml`, предупреждение начинается с `warn_at_percent` (80 %)
+- журнал трат — `build/spend.json`, плюс `build/cost-actual.json` с планом, фактом и разницей по каждому движку
+- предохранитель вызывается перед рендером: платный вызов невозможен, пока смета не пройдёт проверку
+
 ## Схема раскадровки
 
 `schema/scene.schema.json` (JSON Schema 2020-12) — единственный контракт между этапами:
