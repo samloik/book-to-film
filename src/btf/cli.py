@@ -57,6 +57,7 @@ from btf.schema import (
     read_document,
     validate_document,
 )
+from btf.subtitles import build_cues, check_timing, to_srt
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -247,6 +248,19 @@ def build_parser() -> argparse.ArgumentParser:
         dest="write_back",
         action="store_false",
         help="не обновлять статусы в раскадровке",
+    )
+
+    subtitles = sub.add_parser(
+        "subtitles",
+        help="собрать SRT из реплик раскадровки",
+        description="Тайминги считаются по порядку шотов, без ручной вёрстки.",
+    )
+    subtitles.add_argument("path", nargs="+", type=Path, help="раскадровки")
+    subtitles.add_argument(
+        "--out",
+        type=Path,
+        default=Path("build/subtitles.srt"),
+        help="куда писать SRT (по умолчанию build/subtitles.srt)",
     )
 
     assembler = sub.add_parser(
@@ -816,6 +830,39 @@ def cmd_render(
     return 0 if total_failed == 0 else 1
 
 
+def cmd_subtitles(paths: list[Path], out: Path = Path("build/subtitles.srt")) -> int:
+    files: list[Path] = []
+    for target in paths:
+        try:
+            files.extend(iter_candidates(target))
+        except FileNotFoundError as exc:
+            print(f"ошибка: {exc}", file=sys.stderr)
+            return 1
+    if not files:
+        print("нет раскадровок для субтитров", file=sys.stderr)
+        return 1
+
+    all_cues = []
+    for file in files:
+        data = read_document(file)
+        problems = _validate_board(data)
+        if problems:
+            for problem in problems:
+                print(f"{file}: {problem}", file=sys.stderr)
+            return 1
+        board = Storyboard.model_validate(data)
+        cues = build_cues(board)
+        all_cues.extend(cues)
+        timing = check_timing(cues, board)
+        for problem in timing:
+            print(f"  ! {problem}", file=sys.stderr)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(to_srt(all_cues), encoding="utf-8")
+    print(f"{out}: реплик {len(all_cues)}", flush=True)
+    return 0
+
+
 def cmd_assemble(
     paths: list[Path],
     clips_dir: Path = Path("clips"),
@@ -930,6 +977,8 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=not args.live,
             write_back=args.write_back,
         )
+    if args.command == "subtitles":
+        return cmd_subtitles(args.path, out=args.out)
     if args.command == "assemble":
         return cmd_assemble(
             args.path,
