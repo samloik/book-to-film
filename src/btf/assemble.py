@@ -18,6 +18,10 @@ from btf.models import Storyboard
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 TOLERANCE_S = 0.2  # допустимое расхождение между материалом и фильмом
+SUBTITLE_STYLE = (
+    "FontName=DejaVu Sans,FontSize=20,PrimaryColour=&H00FFFFFF,"
+    "OutlineColour=&H90000000,BorderStyle=1,Outline=1,Shadow=0,MarginV=36"
+)
 
 
 class AssembleError(RuntimeError):
@@ -46,6 +50,8 @@ class AssembleReport:
     missing: list[ShotClip] = field(default_factory=list)
     title: str | None = None
     music: str | None = None
+    subtitles: str | None = None
+    subtitle_mode: str | None = None
     assembled_at: str = ""
 
     @property
@@ -73,6 +79,8 @@ class AssembleReport:
             "by_engine": self._by_engine(),
             "title": self.title,
             "music": self.music,
+            "subtitles": self.subtitles,
+            "subtitle_mode": self.subtitle_mode,
         }
 
     @property
@@ -236,6 +244,72 @@ def assemble(
     return output
 
 
+def attach_subtitles(
+    film: Path,
+    srt: Path,
+    mode: str = "soft",
+    workdir: Path | None = None,
+) -> Path:
+    """soft — отдельная дорожка mov_text, burn — вжигание через libass."""
+    if mode not in {"soft", "burn"}:
+        raise AssembleError(f"режим субтитров {mode!r} не поддерживается: soft или burn")
+    if not srt.exists():
+        raise AssembleError(f"нет файла субтитров: {srt}")
+
+    workdir = workdir or film.parent
+    target = workdir / f"{film.stem}.subs{film.suffix}"
+
+    if mode == "soft":
+        command = [
+            ffmpeg(),
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(film),
+            "-i",
+            str(srt),
+            "-map",
+            "0",
+            "-map",
+            "1",
+            "-c",
+            "copy",
+            "-c:s",
+            "mov_text",
+            "-metadata:s:s:0",
+            "language=rus",
+            str(target),
+        ]
+    else:
+        escaped = str(srt).replace(":", "\\:").replace("'", "\\'")
+        command = [
+            ffmpeg(),
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(film),
+            "-vf",
+            f"subtitles={escaped}:force_style='{SUBTITLE_STYLE}'",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "22",
+            "-c:a",
+            "copy",
+            str(target),
+        ]
+
+    completed = _run(command)
+    if completed.returncode != 0:
+        raise AssembleError(completed.stderr.strip()[:400] or "ffmpeg упал на субтитрах")
+    target.replace(film)
+    return film
+
+
 def write_report(report: AssembleReport, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report.as_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
@@ -248,6 +322,8 @@ def assemble_board(
     report_path: Path,
     title: str | None = None,
     music: Path | None = None,
+    subtitles: Path | None = None,
+    subtitle_mode: str = "soft",
     allow_missing: bool = False,
 ) -> AssembleReport:
     ok, missing = collect_clips(board, clips_dir)
@@ -264,6 +340,10 @@ def assemble_board(
         raise AssembleError("ни одного готового клипа — собирать нечего")
 
     assemble(ok, output, title=title, music=music, workdir=output.parent)
+
+    if subtitles is not None:
+        attach_subtitles(output, subtitles, mode=subtitle_mode, workdir=output.parent)
+
     report = AssembleReport(
         output=str(output),
         expected_seconds=expected,
@@ -272,6 +352,8 @@ def assemble_board(
         missing=missing,
         title=title,
         music=str(music) if music else None,
+        subtitles=str(subtitles) if subtitles else None,
+        subtitle_mode=subtitle_mode if subtitles else None,
         assembled_at=datetime.now(UTC).isoformat(timespec="seconds"),
     )
     write_report(report, report_path)

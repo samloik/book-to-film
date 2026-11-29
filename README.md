@@ -241,6 +241,15 @@ btf subtitles scenes/ --out build/subtitles.srt
 
 На главе «Лунного кролика» — 8 реплик от `00:00:00,000` до `00:01:55,653`.
 
+В сборку субтитры подключаются флагом:
+
+```bash
+btf assemble scenes/ --subtitles soft   # отдельная дорожка mov_text, можно выключить в плеере
+btf assemble scenes/ --subtitles burn   # вжигание через libass, шрифт DejaVu Sans
+```
+
+SRT собирается автоматически в `build/subtitles.srt` рядом с отчётом; режим и путь пишутся в `report.json`. Проверено на 79-секундном фильме: дорожка `mov_text` видна в `ffprobe`, вжигание даёт читаемую кириллицу в две строки.
+
 ## Сборка фильма
 
 ```bash

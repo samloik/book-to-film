@@ -290,6 +290,12 @@ def build_parser() -> argparse.ArgumentParser:
     assembler.add_argument("--title", default=None, help="титр на первых 4 секундах")
     assembler.add_argument("--music", type=Path, default=None, help="музыкальная подложка")
     assembler.add_argument(
+        "--subtitles",
+        choices=("soft", "burn"),
+        default=None,
+        help="собрать SRT из раскадровки и вшить: soft — дорожка, burn — вжигание",
+    )
+    assembler.add_argument(
         "--allow-missing",
         action="store_true",
         help="собирать из готовых клипов, пропуски записать в отчёт",
@@ -870,6 +876,7 @@ def cmd_assemble(
     report_path: Path = Path("build/report.json"),
     title: str | None = None,
     music: Path | None = None,
+    subtitles: str | None = None,
     allow_missing: bool = False,
 ) -> int:
     files: list[Path] = []
@@ -892,6 +899,15 @@ def cmd_assemble(
             return 1
         board = Storyboard.model_validate(data)
 
+        subs_path: Path | None = None
+        if subtitles:
+            from btf.subtitles import write_srt
+
+            subs_path, cues = write_srt(board, report_path.parent / "subtitles.srt")
+            if not cues:
+                print("в раскадровке нет реплик — субтитры не добавляю", file=sys.stderr)
+                subs_path = None
+
         try:
             report = assemble_board(
                 board,
@@ -900,6 +916,8 @@ def cmd_assemble(
                 report_path,
                 title=title,
                 music=music,
+                subtitles=subs_path,
+                subtitle_mode=subtitles or "soft",
                 allow_missing=allow_missing,
             )
         except AssembleError as exc:
@@ -987,6 +1005,7 @@ def main(argv: list[str] | None = None) -> int:
             report_path=args.report,
             title=args.title,
             music=args.music,
+            subtitles=args.subtitles,
             allow_missing=args.allow_missing,
         )
     return 2
