@@ -45,6 +45,7 @@ from btf.planning import (
     write_scene_file,
 )
 from btf.pricing import Estimate, LineItem, PricesError, estimate, format_estimate, load_prices
+from btf.render import RenderError, apply_results, render_board
 from btf.schema import (
     SchemaNotFound,
     describe,
@@ -213,6 +214,31 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_ACTUAL_REPORT,
         help="куда писать отчёт (по умолчанию build/cost-actual.json)",
+    )
+
+    render = sub.add_parser(
+        "render",
+        help="рендер шотов (пока заглушки)",
+        description="Плейсхолдеры FFmpeg: цвет по движку, подпись шота, тишина.",
+    )
+    render.add_argument("path", nargs="+", type=Path, help="раскадровки")
+    render.add_argument(
+        "--clips",
+        type=Path,
+        default=Path("clips"),
+        help="куда писать клипы (по умолчанию clips)",
+    )
+    render.add_argument("--limit", type=int, default=None, help="сделать только первые N шотов")
+    render.add_argument(
+        "--live",
+        action="store_true",
+        help="платный рендер (ещё не подключён — вернёт отказ)",
+    )
+    render.add_argument(
+        "--no-write",
+        dest="write_back",
+        action="store_false",
+        help="не обновлять статусы в раскадровке",
     )
     return parser
 
@@ -665,6 +691,78 @@ def cmd_budget(action: str, paths: list[Path] | None = None, **kwargs) -> int:
     return 0
 
 
+def cmd_render(
+    paths: list[Path],
+    clips_dir: Path = Path("clips"),
+    limit: int | None = None,
+    dry_run: bool = True,
+    write_back: bool = True,
+) -> int:
+    try:
+        prices = load_prices()
+    except PricesError as exc:
+        print(f"цены: {exc}", file=sys.stderr)
+        return 2
+
+    files: list[Path] = []
+    for target in paths:
+        try:
+            files.extend(iter_candidates(target))
+        except FileNotFoundError as exc:
+            print(f"ошибка: {exc}", file=sys.stderr)
+            return 1
+    if not files:
+        print("нет раскадровок для рендера", file=sys.stderr)
+        return 1
+
+    if not dry_run:
+        print(
+            "живой рендер ещё не подключён: доступны только заглушки (уберите --live)",
+            file=sys.stderr,
+        )
+        return 2
+
+    total_rendered = 0
+    total_failed = 0
+    total_seconds = 0.0
+    for file in files:
+        data = read_document(file)
+        problems = _validate_board(data)
+        if problems:
+            for problem in problems:
+                print(f"{file}: {problem}", file=sys.stderr)
+            return 1
+        board = Storyboard.model_validate(data)
+
+        try:
+            summary = render_board(board, clips_dir, prices, limit=limit, dry_run=dry_run)
+        except RenderError as exc:
+            print(f"рендер: {exc}", file=sys.stderr)
+            return 2
+        total_rendered += len(summary.rendered)
+        total_failed += len(summary.failed)
+        total_seconds += summary.total_seconds
+
+        print(
+            f"{file.name}: клипов {len(summary.rendered)}, ошибок {len(summary.failed)}, "
+            f"{summary.total_seconds:.1f} с видео за {summary.elapsed:.1f} с работы",
+            flush=True,
+        )
+        for item in summary.failed:
+            print(f"  ! {item.shot_id}: {item.error}", file=sys.stderr)
+
+        if write_back and summary.rendered:
+            updated = apply_results(board, summary.results, prices)
+            write_scene_file(updated, file)
+
+    print(
+        f"итого: {total_rendered} клипов, {total_failed} ошибок, {total_seconds:.1f} с "
+        f"в {clips_dir}/",
+        flush=True,
+    )
+    return 0 if total_failed == 0 else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
@@ -710,6 +808,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.budget_command == "check":
             return cmd_budget("check", args.path)
         return cmd_budget("report", args.path, ledger=args.ledger, out=args.out)
+    if args.command == "render":
+        return cmd_render(
+            args.path,
+            clips_dir=args.clips,
+            limit=args.limit,
+            dry_run=not args.live,
+            write_back=args.write_back,
+        )
     return 2
 
 
