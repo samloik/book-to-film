@@ -23,6 +23,11 @@ WORDS_PER_SHOT = 25  # один шот ≈ 4–8 с экрана, это 20–30
 MAX_PARAGRAPHS_PER_SCENE = 5
 MAX_SHOTS_PER_SCENE = 4
 
+# Потолок раскадровки: он же попадает в бриф, чтобы модель не дробила сцену зря.
+LIMIT_WORDS_PER_SHOT = 40
+LIMIT_SHOTS_PER_CHAPTER = 24
+LIMIT_SECONDS_PER_SHOT = 7.0
+
 SENTENCE_RE = re.compile(r"(?<=[.!?…])\s+")
 DIALOGUE_RE = re.compile(r"[«\"“]([^»\"”]{3,300})[»\"”]")
 NUMBER_RE = re.compile(r"\b\d{1,4}(?:[.,]\d+)?\s?(?:%|год|года|лет|тыс|млн)?\b")
@@ -30,6 +35,20 @@ SFX_WORDS = ("дверь", "шаг", "ветер", "дождь", "гром", "с
 MUSIC_WORDS = ("титр", "финал", "финальные", "заголовок", "название главы", "конец")
 REMOTION_WORDS = ("схема", "график", "таблица", "диаграмма", "карта", "план этажа", "титр")
 BLENDER_WORDS = ("3d", "макет", "объёмн", "объемн", "модель", "разрез", "голограмма")
+
+def shot_limits(chapter: Chapter) -> dict[str, float]:
+    """Сколько шотов и секунд разрешено этой главе: 1 шот на 40 слов, потолок 24."""
+    words = len(chapter.text.split())
+    by_words = -(-words // LIMIT_WORDS_PER_SHOT)  # ceil
+    shots = max(4, min(LIMIT_SHOTS_PER_CHAPTER, by_words))
+    return {
+        "words": words,
+        "shots": int(shots),
+        "scenes": max(1, -(-int(shots) // MAX_SHOTS_PER_SCENE)),
+        "seconds": round(int(shots) * LIMIT_SECONDS_PER_SHOT, 1),
+        "per_scene": MAX_SHOTS_PER_SCENE,
+    }
+
 
 RULES = """\
 Правила раскадровки:
@@ -39,8 +58,9 @@ RULES = """\
    blender — 3D-объекты и макросцены.
 4. Промт: план (wide shot / medium close-up / macro), действие, свет, оптика.
 5. negative_prompt обязателен для veo: "text, watermark" плюс типичные артефакты.
+6. Дробить текст мельче лимита запрещено: лучше меньше шотов, но каждый по делу.
 6. dialogue — только когда в тексте есть реплика: заполняются text и voice.
-7. Не больше трёх референсов на шот; персонаж описывается одними и теми же словами.
+8. Не больше трёх референсов на шот; персонаж описывается одними и теми же словами.
 """
 
 OUTPUT_FORMAT = """\
@@ -180,13 +200,18 @@ def draft_storyboard(
             prices = None
     veo_price = prices.veo.with_audio_per_second if prices else None
 
-    paragraphs = [part.strip() for part in chapter.text.split("\n\n") if part.strip()]
-    groups = chunk(paragraphs, MAX_PARAGRAPHS_PER_SCENE) or [[chapter.text.strip()]]
+    paragraphs = [part.strip() for part in chapter.text.split("\n\n") if part.strip()] or [
+        chapter.text.strip()
+    ]
+    limits = shot_limits(chapter)
+    max_scenes = max(1, int(limits["scenes"]))
+    per_scene = max(1, -(-len(paragraphs) // max_scenes))
+    groups = chunk(paragraphs, per_scene) or [[chapter.text.strip()]]
 
     scenes = []
     for scene_index, group in enumerate(groups, start=1):
         scene_text = "\n\n".join(group)
-        shots = draft_shots(scene_text)
+        shots = draft_shots(scene_text)[: int(limits["per_scene"])]
         scenes.append(
             {
                 "id": f"sc_{chapter.number:02d}_{scene_index:02d}",
@@ -247,10 +272,18 @@ def build_brief(
     project_id: str = "film",
     book_title: str = "Без названия",
 ) -> str:
-    """Готовый промт для модели: правила + текст главы + формат ответа."""
+    """Готовый промт для модели: правила + лимиты главы + текст + формат ответа."""
+    limits = shot_limits(chapter)
     return f"""\
 Ты — режиссёр раскадровки. Разбей главу книги на сцены и шоты для
 Veo 3.1 (живая картинка), Remotion (титры и инфографика) и Blender (3D).
+
+Потолок для этой главы ({limits['words']} слов) — превышать нельзя:
+- шотов не больше {limits['shots']} (1 шот на 40 слов, максимум {LIMIT_SHOTS_PER_CHAPTER});
+- сцен не больше {limits['scenes']} (не больше {limits['per_scene']} шотов в сцене);
+- суммарно не больше {limits['seconds']:g} секунд видео (средний шот {LIMIT_SECONDS_PER_SHOT:g} с).
+Если текст не помещается — сокращай число шотов, а не длину: Veo всё равно
+принимает не больше 8 секунд на клип.
 
 {RULES}
 Ограничения схемы:

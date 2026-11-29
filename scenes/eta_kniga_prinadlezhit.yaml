@@ -1,0 +1,997 @@
+schema_version: "1.0"
+project:
+  id: lunnyy_krolik
+  title: Лунный кролик
+  book:
+    title: Лунный кролик
+    language: ru
+  chapters:
+    - id: eta_kniga_prinadlezhit
+      number: 1
+      title: ЭТА КНИГА ПРИНАДЛЕЖИТ
+      source_file: chapters/eta_kniga_prinadlezhit.md
+      scenes:
+        - id: sc_01_titul
+          order: 1
+          title: Титул и эпиграф
+          location: титульный лист книги
+          time_of_day: night
+          synopsis: Заставка фильма — надпись на форзаце и эпиграф о Лунном кролике.
+          shots:
+            - id: sh_01_01_titul
+              order: 1
+              beat: титр «ЭТА КНИГА ПРИНАДЛЕЖИТ» на форзаце со строкой для имени
+              engine: remotion
+              duration_s: 4
+              prompt: >-
+                Title card: handwritten Cyrillic «ЭТА КНИГА ПРИНАДЛЕЖИТ» on aged cream paper,
+                one blank ruled line for an owner's name underneath, paper grain and dust
+                drifting, 3 % slow push in, static composition, no cuts
+              status: planned
+              audio:
+                mode: music
+                text: тихая колыбельная на одну скрипку и музыкальную шкатулку
+            - id: sh_01_02_epigraf
+              order: 2
+              beat: эпиграф о Лунном кролике выплывает на ночном небе
+              engine: remotion
+              duration_s: 6
+              prompt: >-
+                Typography: three lines of the epigraph about the Moon rabbit set in a rounded
+                serif over a deep navy sky and a pale moon disc, lines fade up one by one,
+                stars drift with slight parallax, vignette, fade to black
+              status: planned
+              audio:
+                mode: music
+                text: та же колыбельная, чуть громче
+        - id: sc_01_chtenie
+          order: 2
+          title: Спальня, мама читает сказку
+          location: детская спальня в норе
+          time_of_day: evening
+          synopsis: Мама-крольчиха дочитывает сказку, крольчата спорят про Лунного кролика, лампа гаснет.
+          shots:
+            - id: sh_01_03_spalnya
+              order: 1
+              beat: общий план норы, мама читает книгу у лампы, четверо крольчат в постели
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 35 mm lens at f/2.8: underground burrow bedroom lit by one brass
+                table lamp, four rabbit kits in a single big wooden bed, an adult cream rabbit
+                doe in a mustard knitted shawl sits on the bed edge reading a picture book,
+                snow falling outside the round window, warm amber key light and cold blue rim,
+                slow push in, gentle handheld drift
+              negative_prompt: >-
+                text, watermark, subtitles, logo, distorted hands, extra fingers, extra limbs,
+                warped faces, flickering, duplicated characters, plastic fur
+              refs:
+                - kind: image
+                  uri: refs/spalnya_nora.plan.png
+                  note: планировка детской норы, круглое окно и большая кровать
+                - kind: image
+                  uri: refs/mama_doe.turnaround.png
+                  note: мама-крольчиха, оборот персонажа
+              status: planned
+              audio:
+                mode: music
+                text: музыкальная шкатулка, тихий скрип снега за окном
+            - id: sh_01_04_kniga_zakryta
+              order: 2
+              beat: мама закрывает книгу и улыбается крольчатам
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium close-up, 50 mm lens at f/2: an adult cream rabbit doe in a mustard
+                knitted shawl closes a picture book on her lap, looks up over it and smiles at
+                someone off-camera, single warm table lamp from the left, soft shadow falloff,
+                static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Понравилась сказка?
+                voice: ru-female-warm
+            - id: sh_01_05_deti_krichat
+              order: 3
+              beat: четверо крольчат хором кричат «да»
+              engine: veo
+              duration_s: 4
+              prompt: >-
+                medium shot, 40 mm lens at f/2.4: four rabbit kits under one patchwork blanket
+                shout together with mouths wide open and paws up, warm lamp light, playful
+                energy, slight push in
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped faces,
+                duplicated characters, flickering
+              status: planned
+              audio:
+                mode: dialogue
+                text: Да-а-а!
+                voice: ru-child-chorus
+            - id: sh_01_06_oster_trevoga
+              order: 4
+              beat: Остер садится в постели и спрашивает, не страшно ли кролику одному
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium close-up, 75 mm lens at f/1.8: a small grey rabbit kit with long ears,
+                one bent left ear and a white chest patch sits up in bed hugging a pillow, brows
+                drawn, ears half folded, warm lamp on the right, cold moon rim on the left,
+                shallow focus
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              refs:
+                - kind: image
+                  uri: refs/oster_kit.turnaround.png
+                  note: Остер, оборот персонажа, серая шерсть и белое пятно на груди
+              status: planned
+              audio:
+                mode: dialogue
+                text: А Лунному кролику не страшно там одному?
+                voice: ru-child-boy-soft
+            - id: sh_01_07_odeyalo
+              order: 5
+              beat: мама поправляет детское одеяло и тихо отвечает
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium shot, 50 mm lens at f/2: an adult cream rabbit doe in a mustard knitted
+                shawl leans over the bed and smooths a child's quilt with one paw, head tilted
+                down, low warm lamp light, slow tilt down
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters
+              status: planned
+              audio:
+                mode: dialogue
+                text: Надеюсь, что нет.
+                voice: ru-female-warm
+            - id: sh_01_08_ost_fest
+              order: 6
+              beat: Остер наседает с вопросом про Деда Мороза на Луне
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium close-up, 75 mm lens at f/1.8: a small grey rabbit kit with long ears,
+                one bent left ear and a white chest patch leans forward with both paws on the
+                blanket, talking fast, night light from the window only, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: А кто дарит ему новогодние подарки? Ведь Дедушка Мороз уже старенький и вряд ли допрыгнет до далёкой Луны.
+                voice: ru-child-boy-soft
+            - id: sh_01_09_otvet_mamy
+              order: 7
+              beat: мама успокаивает и берётся за выключатель лампы
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium shot, 50 mm lens at f/2: an adult cream rabbit doe in a mustard knitted
+                shawl sits on the bed edge, one paw raised in a calming gesture, the other hand
+                resting on a brass lamp switch, warm light behind her shoulder
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Скорее всего, Деду Морозу потребуется помощь. Но можешь не волноваться — храбрые и ловкие кролики живут везде.
+                voice: ru-female-warm
+            - id: sh_01_10_lampa_gasnet
+              order: 8
+              beat: лампа гаснет, комната уходит в синий лунный свет
+              engine: veo
+              duration_s: 4
+              prompt: >-
+                close-up, 85 mm macro lens at f/2: a paw clicks off a brass table lamp, the
+                filament dies, the room drops into blue moonlight, dust hanging in the last
+                beam, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, flickering, duplicated
+                characters, daylight
+              status: planned
+              audio:
+                mode: sfx
+                text: щелчок выключателя, скрип пружин кровати, тишина
+        - id: sc_01_bessonnica
+          order: 3
+          title: Остер не может заснуть
+          location: детская спальня в норе
+          time_of_day: night
+          synopsis: Остер пересчитывает фонарики, кувыркается под подушкой и уходит к окну.
+          shots:
+            - id: sh_01_11_ne_spitsya
+              order: 1
+              beat: общий план спящей комнаты, Остер один сидит с открытыми глазами
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 28 mm lens at f/2: the same burrow bedroom at night, four kits asleep
+                under one blanket, a small grey rabbit kit with long ears, one bent left ear and
+                a white chest patch sitting upright in the middle, staring at the ceiling, blue
+                moonlight through the round window, pools of shadow, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped faces,
+                flickering, duplicated characters, daylight
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_12_fonariki
+              order: 2
+              beat: макро 3D — лапка считает светящиеся фонарики на ёлке
+              engine: blender
+              duration_s: 4
+              prompt: >-
+                3D macro: glowing paper lanterns and glass baubles on a small New Year tree, a
+                grey furry paw enters frame and taps one lantern, warm bokeh, rack focus, dust
+                motes in a light cone
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_13_vverh_hvostikom
+              order: 3
+              beat: Остер висит вверх хвостиком, накрыв голову подушкой
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                medium shot, 35 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch is upside down on the bed, tail up, head hidden
+                under a pillow, legs kicking the air, blue moonlight, comedic timing, static
+                camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped faces,
+                flickering, duplicated characters
+              status: planned
+              audio:
+                mode: sfx
+                text: шорох подушки, пружины кровати
+            - id: sh_01_14_k_oknu
+              order: 4
+              beat: Остер на цыпочках идёт через тёмную комнату к окну
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium wide shot, 32 mm lens at f/2: a small grey rabbit kit with long ears, one
+                bent left ear and a white chest patch tiptoes across dark floorboards past
+                sleeping siblings toward the round frosted window, moonlight pooling on the
+                boards, slow tracking shot
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped faces, flickering,
+                duplicated characters, daylight
+              status: planned
+              audio:
+                mode: sfx
+                text: скрип половиц, дыхание спящих
+        - id: sc_01_luna
+          order: 4
+          title: Лунный кролик на Луне
+          location: Луна и окно спальни
+          time_of_day: night
+          synopsis: Остер видит в лунных пятнах кролика, тот машет ему и скачет по диску.
+          shots:
+            - id: sh_01_15_disk_luny
+              order: 1
+              beat: 3D-диск Луны с кратерами, камера наезжает на светлое пятно
+              engine: blender
+              duration_s: 6
+              prompt: >-
+                3D scene: the Moon disc fills the frame, grey craters and dark maria, fine
+                regolith dust, a tiny white speck on the surface, camera pushes in until the
+                speck resolves into a rabbit shape, hard sunlight from the right, black sky
+              status: planned
+              audio:
+                mode: music
+            - id: sh_01_16_krolik_mashet
+              order: 2
+              beat: белоснежный кролик стоит на лунной пыли и машет лапкой
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium shot, 100 mm lens at f/2.8: a huge snow-white rabbit with silver-tipped
+                ears, a crescent-shaped mark on the forehead and a short grey vest stands on
+                grey moon dust and waves one paw at the camera, Earth small and blue in the
+                black sky, harsh single sun from the right, dust kicked up in low arcs, slow
+                push in
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, plastic fur, cartoon outline
+              refs:
+                - kind: image
+                  uri: refs/lunnyy_krolik.turnaround.png
+                  note: Лунный кролик, оборот персонажа, серебристые кисточки на ушах
+                - kind: image
+                  uri: refs/luna_poverhnost.test.png
+                  note: фактура лунной поверхности для композитинга
+              status: planned
+              audio:
+                mode: music
+            - id: sh_01_17_oster_mashet
+              order: 3
+              beat: Остер у окна машет кролику в ответ
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                close-up, 85 mm lens at f/1.8: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch at the round window, one paw raised and waving,
+                moon glow on his face, warm room shadow behind, shallow focus, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, daylight
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_18_skachet_po_lune
+              order: 4
+              beat: кролик скачет по лунному диску вверх-вниз и влево-вправо
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 24 mm lens at f/4: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest bounds across the
+                Moon disc, up and down, left and right, dust plumes after each push, camera
+                whips to follow, dizzying speed, hard sunlight
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters, cartoon outline
+              status: planned
+              audio:
+                mode: sfx
+                text: беззвучные прыжки и глухие удары пыли
+        - id: sc_01_spusk
+          order: 5
+          title: Спуск по звёздам
+          location: орбита над Землёй и окно норы
+          time_of_day: night
+          synopsis: Кролик цепляется за падающие звёзды и добирается до заснеженного окна.
+          shots:
+            - id: sh_01_19_zvezdopad
+              order: 1
+              beat: 3D-звёзды с орбитами падают к заснеженной долине
+              engine: blender
+              duration_s: 7
+              prompt: >-
+                3D scene: burning falling stars with glowing trails and thin orbital rings above
+                the dark limb of the Earth, a snowy valley far below, camera tilts down and
+                follows one star, cool blue and hot amber, motion blur
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_20_na_zvezde
+              order: 2
+              beat: кролик хватается за падающую звезду передними лапами и отталкивается задними
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 24 mm lens at f/2.8: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest grips a falling star
+                with both forepaws and kicks off another with his hind legs, tumbling down
+                through star trails toward a snowy village, camera falls with him, long
+                exposure streaks
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters, cartoon outline
+              status: planned
+              audio:
+                mode: sfx
+                text: низкий гул падающих звёзд, свист ветра
+            - id: sh_01_21_nos_v_steklo
+              order: 3
+              beat: нос-пуговка прижат к заснеженному стеклу, кролик замирает
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium close-up, 50 mm lens at f/2: a huge snow-white rabbit with silver-tipped
+                ears, a crescent-shaped mark on the forehead and a short grey vest presses his
+                nose to a frosted window, breath fogging the glass, one eye filling the pane,
+                blue moonlight outside, warm lamp glow inside, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters
+              status: planned
+              audio:
+                mode: sfx
+                text: дыхание на морозном стекле, скрип снега
+        - id: sc_01_znakomstvo
+          order: 6
+          title: Гость в форточке
+          location: детская спальня в норе
+          time_of_day: night
+          synopsis: Остер пугается, кролик влезает в комнату, знакомятся и считают семью.
+          shots:
+            - id: sh_01_22_oster_ispugalsya
+              order: 1
+              beat: Остер отшатывается к спинке кровати и здоровается
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium shot, 35 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch recoils against the headboard, ears flat,
+                blanket clutched to his chest, blue moonlight, lamp off, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Привет! Ты и правда Лунный кролик?
+                voice: ru-child-boy-soft
+            - id: sh_01_23_v_lezaet
+              order: 2
+              beat: кролик пролезает в форточку и спрашивает, живёт ли Остер здесь
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium shot, 40 mm lens at f/2.4: a huge snow-white rabbit with silver-tipped
+                ears, a crescent-shaped mark on the forehead and a short grey vest squeezes
+                shoulders-first through a small open vent window, fur puffing, paws braced on the
+                frame, silver moonlight behind him, blue rim light
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters
+              status: planned
+              audio:
+                mode: dialogue
+                text: Самый настоящий! А ты здесь живёшь?
+                voice: ru-male-deep-warm
+            - id: sh_01_24_semya
+              order: 3
+              beat: Остер представляет свою семью, загибая пальцы на лапе
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium shot, 50 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch stands on the bed with one paw on his chest and
+                the other counting family members, moonlight and a single night light, slight
+                push in
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Да, меня зовут Остер. Мы живём в этой норе уже второй год — я, мама и папа, а ещё два моих брата и две сестры.
+                voice: ru-child-boy-soft
+            - id: sh_01_25_ogo
+              order: 4
+              beat: кролик нависает над кроватью и удивляется большой семье
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                low angle wide shot, 20 mm lens at f/2.8: a huge snow-white rabbit with
+                silver-tipped ears, a crescent-shaped mark on the forehead and a short grey vest
+                stands over the tiny bed looking down, a small grey rabbit kit with long ears,
+                one bent left ear and a white chest patch looks up, moonlight from the window,
+                exaggerated scale
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, cartoon outline
+              status: planned
+              audio:
+                mode: dialogue
+                text: Ого! Много вас!
+                voice: ru-male-deep-warm
+            - id: sh_01_26_tesnote
+              order: 5
+              beat: Остер улыбается и пожимает плечами
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                medium close-up, 75 mm lens at f/1.8: a small grey rabbit kit with long ears,
+                one bent left ear and a white chest patch grins and shrugs with one paw open,
+                warm night light on his face, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: В тесноте, да не в обиде.
+                voice: ru-child-boy-soft
+        - id: sc_01_yolka
+          order: 7
+          title: Ёлка и лунный камень
+          location: детская спальня в норе, у ёлки
+          time_of_day: night
+          synopsis: Кролик изучает ёлку, узнаёт про подарки и признаётся, что их не получал.
+          shots:
+            - id: sh_01_27_elka
+              order: 1
+              beat: кролик подходит к светящейся ёлке и раздвигает ветки
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium shot, 40 mm lens at f/2: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest walks up to a small
+                glowing New Year tree and parts its branches with one paw, glass ornaments sway,
+                warm fairy lights reflect in his eyes, slow dolly in
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, plastic fur
+              status: planned
+              audio:
+                mode: sfx
+                text: стекло игрушек, потрескивание гирлянды
+            - id: sh_01_28_obyasnenie
+              order: 2
+              beat: Остер объясняет, что это ёлка и Дед Мороз кладёт под неё подарки
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium shot, 45 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch points at the tree and talks up to someone
+                taller off-frame, warm fairy lights on his fur, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Это наша новогодняя ёлка. Дед Мороз складывает под неё подарки.
+                voice: ru-child-boy-soft
+            - id: sh_01_29_grust
+              order: 3
+              beat: кролик опускает уши и говорит, что подарков не получал
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium close-up, 85 mm lens at f/2: a huge snow-white rabbit with silver-tipped
+                ears, a crescent-shaped mark on the forehead and a short grey vest looks down,
+                ears drooping, fairy lights dimming in his eyes, cold silver rim from the window
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Странно. Я ни разу в жизни не получал подарки. Разве что тот лунный камень.
+                voice: ru-male-deep-warm
+            - id: sh_01_30_lunnyy_kamen
+              order: 4
+              beat: макро 3D — лунный камень в белой лапе, холодное свечение
+              engine: blender
+              duration_s: 5
+              prompt: >-
+                3D macro: a small pale stone with faint craters lying in a white furry paw, cold
+                inner glow, warm tree lights bokeh behind, dust motes, slow orbit
+              status: planned
+              audio:
+                mode: none
+        - id: sc_01_igra
+          order: 8
+          title: Уговор играть в невесомость
+          location: детская спальня в норе
+          time_of_day: night
+          synopsis: Остер зовёт кролика остаться, тот предлагает игру и диктует песенку.
+          shots:
+            - id: sh_01_31_ostavaysya
+              order: 1
+              beat: Остер хватает кролика за лапу и зовёт остаться до Нового года
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium shot, 40 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch grabs the huge white rabbit's paw with both
+                paws, urgent posture, warm fairy lights, slight handheld shake
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Оставайся у нас! Новый год вот-вот настанет. Дед Мороз не забудет про тебя.
+                voice: ru-child-boy-soft
+            - id: sh_01_32_nevesomost
+              order: 2
+              beat: кролик кивает на кровать, отказывается лежать и предлагает невесомость
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium close-up, 65 mm lens at f/2: a huge snow-white rabbit with silver-tipped
+                ears, a crescent-shaped mark on the forehead and a short grey vest glances at the
+                bed behind him and shakes his head with one paw raised, playful smile
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Лежать в постели я не привык. Давай лучше поиграем? Больше всего я люблю играть в невесомость.
+                voice: ru-male-deep-warm
+            - id: sh_01_33_ne_znayu
+              order: 3
+              beat: Остер смущается, что не знает такой игры
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium close-up, 75 mm lens at f/1.8: a small grey rabbit kit with long ears,
+                one bent left ear and a white chest patch looks down with paws pressed together,
+                ears drooping, moonlight and fairy lights mixed
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Боюсь, что я не знаком с этой игрой.
+                voice: ru-child-boy-soft
+            - id: sh_01_34_povtoryay
+              order: 4
+              beat: кролик отмахивается лапой и готовится прыгать
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                medium shot, 35 mm lens at f/2: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest waves a paw
+                dismissively and crouches to jump, fairy lights streaking, slight low angle
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Ерунда! Повторяй за мной!
+                voice: ru-male-deep-warm
+            - id: sh_01_35_kup1
+              order: 5
+              beat: первая строфа песенки плывёт титрами-строками
+              engine: remotion
+              duration_s: 8
+              prompt: >-
+                Animated verse card: the first two quatrains of the weightless song set in a
+                rounded serif, each couplet drifting upward and fading as the next appears,
+                hand-drawn stars and a small moon in the corner, paper grain, no camera moves
+              status: planned
+              audio:
+                mode: music
+                text: та же колыбельная, ритм чуть быстрее
+            - id: sh_01_36_kup2
+              order: 6
+              beat: вторая строфа песенки, строки раскачиваются как на волне
+              engine: remotion
+              duration_s: 6
+              prompt: >-
+                Animated verse card: the closing quatrains of the song, letters swaying on a
+                slow wave, a thin silver line rising and falling under the text, dark blue
+                background, fade out
+              status: planned
+              audio:
+                mode: music
+        - id: sc_01_nevesomost
+          order: 9
+          title: Комната теряет вес
+          location: детская спальня в норе
+          time_of_day: night
+          synopsis: Кролик обегает мебель, всё поднимается в воздух, Остер тоже летит.
+          shots:
+            - id: sh_01_37_pryzhki_po_mebeli
+              order: 1
+              beat: кролик перескакивает с пола на диван, стол и шкаф, всё под лапами взлетает
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 28 mm lens at f/2.8: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest hops from the floor
+                to the sofa, to the bed, to the table, to the dresser, to the top of the wardrobe,
+                and every object his paws touch lifts a few centimetres, dust and fur floating,
+                camera tracks with him
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters
+              status: planned
+              audio:
+                mode: sfx
+                text: скрип мебели, шорох взлетающей пыли
+            - id: sh_01_38_komnata_letit
+              order: 2
+              beat: 3D-комната в невесомости, мебель и кровать с крольчатами плывут вверх
+              engine: blender
+              duration_s: 7
+              prompt: >-
+                3D scene: the burrow bedroom in zero gravity, sofa, chairs, table and a big bed
+                with four sleeping kits drifting slowly upward, dust and paper scraps orbiting,
+                moonlight from the round window, camera slowly orbits the room
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_39_oster_poet
+              order: 3
+              beat: Остер подпевает, его лапы отрываются от пола
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                medium shot, 40 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch sings with eyes closed and paws raised, fur
+                lifting, feet leaving the floorboards, moonlight and floating furniture behind
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Раз шажок, два шажок, будь смелее, мой дружок! Правой лапкой обопрись, левой лапкой оттолкнись!
+                voice: ru-child-boy-soft
+            - id: sh_01_40_vverh_tormashkami
+              order: 4
+              beat: кролик пролетает мимо Остера вверх тормашками и спрашивает, как ему
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium shot, 35 mm lens at f/2: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest flies past upside
+                down, ear tips trailing, facing the camera, floating furniture behind
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Ну как тебе?
+                voice: ru-male-deep-warm
+            - id: sh_01_41_krugi_lustry
+              order: 5
+              beat: Остер кувыркается, трижды облетает люстру и ныряет между торшером и креслом
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 24 mm lens at f/3.5: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch somersaults in mid-air, circles a chandelier
+                three times and dives between a floor lamp and an armchair, tail streaming,
+                floating bed and chairs around, camera arcs with him
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters
+              status: planned
+              audio:
+                mode: dialogue
+                text: Дух захватывает! Смотри, как я умею!
+                voice: ru-child-boy-soft
+        - id: sc_01_proshchanie
+          order: 10
+          title: Прощание
+          location: детская спальня в норе
+          time_of_day: night
+          synopsis: Кролик вдруг тормозит, Остер падает, гость уходит с лучшими словами.
+          shots:
+            - id: sh_01_42_pora
+              order: 1
+              beat: кролик резко тормозит в воздухе и вскидывает уши
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                medium close-up, 65 mm lens at f/2: a huge snow-white rabbit with silver-tipped
+                ears, a crescent-shaped mark on the forehead and a short grey vest stops dead in
+                mid-air, ears snapping upright, eyes wide, floating dust frozen around him
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Ой! Кажется, мне пора!
+                voice: ru-male-deep-warm
+            - id: sh_01_43_vrezalsya
+              order: 2
+              beat: Остер врезается в дверцу шкафа, комната с грохотом падает вниз
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium wide shot, 32 mm lens at f/2.4: a small grey rabbit kit with long ears,
+                one bent left ear and a white chest patch slams into a wardrobe door and slides to
+                the floor, the floating room drops back down with a jolt, moonlight, quick camera
+                shake
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters
+              status: planned
+              audio:
+                mode: sfx
+                text: глухой удар, грохот мебели, звон игрушек
+            - id: sh_01_44_luchshiy_podarok
+              order: 3
+              beat: кролик уже за форточкой и говорит, что лучший подарок — это Остер
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium shot, 40 mm lens at f/2: a huge snow-white rabbit with silver-tipped ears,
+                a crescent-shaped mark on the forehead and a short grey vest is half outside the
+                vent window, looking back over his shoulder, snow blowing in past him
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Вам они нужнее! Мой лучший новогодний подарок — это ты! Мой верный друг и помощник.
+                voice: ru-male-deep-warm
+            - id: sh_01_45_do_svidaniya
+              order: 4
+              beat: Остер на полу шепчет вслед и трёт ушибленный лоб
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                close-up, 85 mm lens at f/1.8: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch sits on the floor rubbing his head, whispering,
+                eyes wet, blue moonlight, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: До свидания, Лунный кролик! Надеюсь, ещё увидимся!
+                voice: ru-child-boy-soft
+        - id: sc_01_utro
+          order: 11
+          title: Утро, всё на местах
+          location: детская спальня в норе
+          time_of_day: morning
+          synopsis: Родители будят Остера в кресле, он оглядывает комнату — всё как обычно.
+          shots:
+            - id: sh_01_46_kasanie
+              order: 1
+              beat: мягкая лапа касается плеча спящего Остера
+              engine: veo
+              duration_s: 4
+              prompt: >-
+                close-up, 85 mm lens at f/2: a soft adult paw touches the shoulder of a sleeping
+                small grey rabbit kit curled in an armchair, morning sun through the round
+                window, dust turning in the beam, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_47_rodytteli
+              order: 2
+              beat: Остер открывает глаза, над ним склонились мама и папа
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                medium shot, 35 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch opens his eyes in an armchair, an adult cream
+                rabbit doe in a mustard knitted shawl and an adult grey rabbit buck with a dark
+                muzzle and a red wool scarf lean over him, worried, morning light, warm glow
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped faces,
+                flickering, duplicated characters, lip-sync drift
+              refs:
+                - kind: image
+                  uri: refs/mama_doe.turnaround.png
+                  note: мама, тот же персонаж, что в сцене чтения
+                - kind: image
+                  uri: refs/papa_buck.turnaround.png
+                  note: папа, оборот персонажа, серая шерсть и красный шарф
+              status: planned
+              audio:
+                mode: dialogue
+                text: Просыпайся, малыш! Неужели ты всю ночь спал на стуле?
+                voice: ru-female-warm
+            - id: sh_01_48_podmigivaet
+              order: 3
+              beat: папа подмигивает и спрашивает про Лунного кролика
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                medium close-up, 75 mm lens at f/2: an adult grey rabbit buck with a dark muzzle
+                and a red wool scarf leans into frame and winks with a half-smile, morning sun on
+                his muzzle
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Или Лунного кролика?
+                voice: ru-male-warm-dad
+            - id: sh_01_49_osmotr
+              order: 4
+              beat: Остер обводит взглядом комнату — кровать, шкаф и комод на местах
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 28 mm lens at f/2.8: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch stands in the middle of the bedroom and slowly
+                turns, the bed, wardrobe and dresser all back in place, morning light, camera
+                pans with his gaze
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped face,
+                flickering, duplicated characters, floating objects
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_50_pora_podarki
+              order: 5
+              beat: мама указывает лапкой на ёлку и зовёт открывать подарки
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium shot, 45 mm lens at f/2: an adult cream rabbit doe in a mustard knitted
+                shawl points a paw at the New Year tree with a warm smile, morning light mixing
+                with fairy lights, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Пора открывать подарки! Дед Мороз в этом году и впрямь постарался!
+                voice: ru-female-warm
+        - id: sc_01_korobka
+          order: 12
+          title: Коробка с его именем
+          location: детская спальня в норе, у ёлки
+          time_of_day: morning
+          synopsis: Крольчата рвут бумагу, Остер стоит в стороне, сестрёнка находит его имя на коробке.
+          shots:
+            - id: sh_01_51_gurba
+              order: 1
+              beat: крольчата бросаются к ёлке, летит обёрточная бумага
+              engine: veo
+              duration_s: 8
+              prompt: >-
+                wide shot, 24 mm lens at f/2.8: four rabbit kits scramble to the New Year tree,
+                wrapping paper and ribbons flying, one kit sliding on the floorboards, warm fairy
+                lights, handheld camera following
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, extra limbs, warped faces,
+                flickering, duplicated characters
+              status: planned
+              audio:
+                mode: sfx
+                text: шуршание бумаги, топот лап, смех
+            - id: sh_01_52_v_storone
+              order: 2
+              beat: Остер стоит в стороне у шкафа и не верит, что всё было сном
+              engine: veo
+              duration_s: 5
+              prompt: >-
+                medium shot, 50 mm lens at f/2: a small grey rabbit kit with long ears, one bent
+                left ear and a white chest patch stands apart by the wardrobe with arms crossed,
+                watching the others, uneasy, warm light only at the edge of frame, static camera
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, daylight
+              status: planned
+              audio:
+                mode: none
+            - id: sh_01_53_sestra
+              order: 3
+              beat: младшая сестрёнка подбегает с коробкой и кричит про его имя
+              engine: veo
+              duration_s: 6
+              prompt: >-
+                medium shot, 40 mm lens at f/2: a tiny white rabbit kit runs up holding a wrapped
+                box in both paws and shouts over her shoulder, paper rustling, warm fairy lights,
+                slight handheld follow
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters, lip-sync drift
+              status: planned
+              audio:
+                mode: dialogue
+                text: Смотри, Остер! На этой коробке твоё имя.
+                voice: ru-child-girl-bright
+            - id: sh_01_54_birka
+              order: 4
+              beat: макро — лапа поворачивает бирку с неровной надписью «Остер»
+              engine: veo
+              duration_s: 7
+              prompt: >-
+                macro close-up, 100 mm lens at f/2.8: a grey paw turns a small paper tag on a
+                wrapped gift, the name «Остер» written in uneven pencil, ribbon edge catching
+                morning light, camera pushes in and holds
+              negative_prompt: >-
+                text, watermark, distorted hands, extra fingers, warped face, flickering,
+                duplicated characters
+              status: planned
+              audio:
+                mode: music
+                text: колыбельная возвращается, тихо и тепло
