@@ -18,10 +18,39 @@ from btf.models import Storyboard
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 TOLERANCE_S = 0.2  # допустимое расхождение между материалом и фильмом
-SUBTITLE_STYLE = (
-    "FontName=DejaVu Sans,FontSize=20,PrimaryColour=&H00FFFFFF,"
-    "OutlineColour=&H90000000,BorderStyle=1,Outline=1,Shadow=0,MarginV=36"
-)
+SUBTITLE_FONT_SHARE = 0.065  # высота шрифта как доля высоты кадра
+SUBTITLE_MARGIN_SHARE = 0.09  # отступ снизу как доля высоты
+
+
+def subtitle_style(height: int) -> str:
+    """Шрифт и отступ считаются от кадра: на 360p и 1080p текст выглядит одинаково."""
+    font = max(14, round(height * SUBTITLE_FONT_SHARE))
+    margin = max(12, round(height * SUBTITLE_MARGIN_SHARE))
+    return (
+        f"FontName=DejaVu Sans,FontSize={font},Bold=1,PrimaryColour=&H00FFFFFF,"
+        f"OutlineColour=&HC0000000,BorderStyle=1,Outline=2,Shadow=0,MarginV={margin}"
+    )
+
+
+def video_height(path: Path) -> int:
+    completed = _run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=height",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(path),
+        ]
+    )
+    try:
+        return int(completed.stdout.strip())
+    except (TypeError, ValueError):
+        return 360
 
 
 class AssembleError(RuntimeError):
@@ -282,6 +311,7 @@ def attach_subtitles(
             str(target),
         ]
     else:
+        style = subtitle_style(video_height(film))
         escaped = str(srt).replace(":", "\\:").replace("'", "\\'")
         command = [
             ffmpeg(),
@@ -291,7 +321,7 @@ def attach_subtitles(
             "-i",
             str(film),
             "-vf",
-            f"subtitles={escaped}:force_style='{SUBTITLE_STYLE}'",
+            f"subtitles={escaped}:force_style='{style}'",
             "-c:v",
             "libx264",
             "-preset",

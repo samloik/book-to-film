@@ -171,3 +171,24 @@ def test_cli_assemble_with_subtitles(tmp_path: Path, capsys) -> None:
     assert payload["subtitle_mode"] == "soft"
     assert payload["subtitles"].endswith("subtitles.srt")
     assert (tmp_path / "build" / "subtitles.srt").exists()
+
+
+def test_style_scales_with_frame_height(tmp_path: Path) -> None:
+    from btf.assemble import subtitle_style
+
+    small = subtitle_style(360)
+    large = subtitle_style(1080)
+
+    assert "FontSize=23" in small
+    assert "FontSize=70" in large
+    assert "Bold=1" in small
+    # отступ снизу тоже растёт вместе с кадром
+    assert "MarginV=32" in small
+    assert "MarginV=97" in large
+
+
+def test_video_height_probe(film) -> None:
+    from btf.assemble import video_height
+
+    film_path, _srt, _board = film
+    assert video_height(film_path) == 360

@@ -41,10 +41,10 @@ def test_cues_follow_storyboard_order() -> None:
     assert cues[1].start == pytest.approx(49.0)
 
 
-def test_cue_fits_inside_shot() -> None:
+def test_cue_covers_the_whole_shot() -> None:
     cues = build_cues(board())
 
-    assert cues[0].end <= cues[0].start + 7.0
+    assert cues[0].duration == pytest.approx(7.0)
     assert cues[0].duration >= MIN_CUE_SECONDS
 
 
@@ -60,7 +60,7 @@ def test_srt_structure() -> None:
 
     assert len(blocks) == 2
     assert blocks[0].split("\n")[0] == "1"
-    assert blocks[0].split("\n")[1] == "00:00:14,000 --> 00:00:15,500"
+    assert blocks[0].split("\n")[1] == "00:00:14,000 --> 00:00:21,000"  # весь шот
     assert blocks[0].split("\n")[2] == "Ты опять не спал?"
 
 

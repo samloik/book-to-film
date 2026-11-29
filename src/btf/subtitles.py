@@ -12,9 +12,7 @@ from pathlib import Path
 
 from btf.models import Storyboard
 
-MIN_CUE_SECONDS = 1.5
-READING_PADDING = 0.3  # запас, чтобы успеть прочитать короткую реплику
-CHARS_PER_SECOND = 17.0  # комфортная скорость чтения субтитра
+MIN_CUE_SECONDS = 1.5  # короче секунды субтитр не читается
 MAX_LINE_CHARS = 42
 MAX_LINES = 2
 
@@ -74,8 +72,8 @@ def build_cues(board: Storyboard) -> list[Cue]:
             continue
 
         text = audio.text.strip()
-        reading = len(text) / CHARS_PER_SECOND + READING_PADDING
-        cue_length = min(shot.duration_s, max(MIN_CUE_SECONDS, reading))
+        # субтитр держится весь шот: реплика звучит там же, где виден текст
+        cue_length = max(shot.duration_s, MIN_CUE_SECONDS)
         cues.append(
             Cue(
                 start=round(start, 3),
