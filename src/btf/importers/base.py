@@ -18,6 +18,9 @@ from btf.normalize import (
 from btf.slugs import slugify, unique
 
 WORD_RE = re.compile(r"[\w'-]+", re.UNICODE)
+MERGE_MIN_WORDS = 200  # фрагмент короче и с обрывком заголовка — это продолжение
+WEAK_TITLE_CHARS = 12  # заголовок короче — считаем обрывком, а не названием
+ARTIFICIAL_TITLE = re.compile(r"^(глава|часть|chapter|part)\s+\d+$", re.IGNORECASE)
 
 
 @dataclass
@@ -79,6 +82,49 @@ def make_chapters(blocks: list[tuple[str, str]], fallback_prefix: str = "glava")
                 text=text.strip(),
             )
         )
+    return merge_short_chapters(chapters)
+
+
+def is_weak_title(title: str) -> bool:
+    """Обрывок заголовка: одно слово, короче 20 знаков или «Глава 3»."""
+    clean = " ".join(title.split())
+    return (
+        len(clean) < WEAK_TITLE_CHARS
+        or len(clean.split()) <= 1
+        or bool(ARTIFICIAL_TITLE.match(clean))
+    )
+
+
+def merge_short_chapters(chapters: list[Chapter]) -> list[Chapter]:
+    """Короткий фрагмент без настоящего заголовка — это продолжение предыдущей главы."""
+    merged: list[Chapter] = []
+    for chapter in chapters:
+        if merged and chapter.words < MERGE_MIN_WORDS and is_weak_title(chapter.title):
+            previous = merged[-1]
+            previous.text = f"{previous.text}\n\n{chapter.text}".strip()
+            continue
+        merged.append(chapter)
+
+    for number, chapter in enumerate(merged, start=1):
+        chapter.number = number
+    return merged
+
+
+def apply_book_title(chapters: list[Chapter], book_title: str) -> list[Chapter]:
+    """Обрывки и «Глава 1» вместо названий заменяются на название книги."""
+    clean = " ".join((book_title or "").split())
+    if not clean:
+        return chapters
+
+    if len(chapters) == 1 and is_weak_title(chapters[0].title):
+        chapters[0].title = clean
+        chapters[0].id = slugify(clean, fallback="glava_1")
+        return chapters
+
+    artificial = [c for c in chapters if ARTIFICIAL_TITLE.match(" ".join(c.title.split()))]
+    for chapter in artificial:
+        chapter.title = f"{clean}, часть {chapter.number}"
+        chapter.id = slugify(chapter.title, fallback=f"glava_{chapter.number}")
     return chapters
 
 

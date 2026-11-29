@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from pathlib import Path
 
 import pymupdf
 
-from btf.importers.base import BookMeta, ImportedBook, ImportError_, make_chapters
+from btf.importers.base import (
+    BookMeta,
+    ImportedBook,
+    ImportError_,
+    apply_book_title,
+    make_chapters,
+)
 
 MIN_TEXT_CHARS = 50  # меньше — считаем, что текстового слоя нет
 SERVICE_PAGE_CHARS = 40  # страницы с таким объёмом — обложки и картинки, не текст
@@ -42,6 +49,28 @@ def _median_size(doc: pymupdf.Document) -> float:
     if not sizes:
         return 0.0
     return sizes.most_common(1)[0][0]
+
+
+JUNK_AUTHORS = {"head", "admin", "user", "unknown", "автор"}
+
+
+def clean_title(raw: str | None, path: Path) -> str:
+    """Название из метаданных, если оно не похоже на имя файла."""
+    text = (raw or "").strip()
+    looks_like_file = text.lower().endswith(".pdf") or bool(re.fullmatch(r"[\d\W]+", text or "x"))
+    if text and not looks_like_file:
+        return text
+
+    stem = re.sub(r"^doc_[0-9a-f]+_", "", path.stem)
+    stem = stem.replace("_", " ").strip()
+    return " ".join(stem.split()) or path.stem
+
+
+def clean_author(raw: str | None) -> str | None:
+    text = (raw or "").strip()
+    if not text or text.lower() in JUNK_AUTHORS or len(text) < 3:
+        return None
+    return text
 
 
 def is_service_page(text: str) -> bool:
@@ -165,13 +194,14 @@ def import_pdf(path: Path) -> ImportedBook:
         metadata = doc.metadata or {}
         lang = None
         meta = BookMeta(
-            title=(metadata.get("title") or "").strip() or path.stem,
-            author=(metadata.get("author") or "").strip() or None,
+            title=clean_title(metadata.get("title"), path),
+            author=clean_author(metadata.get("author")),
             language=lang,
             source_format="pdf",
             source_file=str(path),
         )
 
-    book = ImportedBook(meta=meta, chapters=make_chapters(blocks, fallback_prefix="glava"))
+    chapters = apply_book_title(make_chapters(blocks, fallback_prefix="glava"), meta.title)
+    book = ImportedBook(meta=meta, chapters=chapters)
     book.skipped_pages = skipped
     return book
