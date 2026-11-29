@@ -70,9 +70,16 @@ def ffmpeg_binary() -> str:
     return binary
 
 
+def frame_duration(duration_s: float) -> tuple[int, float]:
+    """Длительность, кратная кадру: иначе ошибка копится с каждым клипом."""
+    frames = max(1, round(duration_s * FPS))
+    return frames, frames / FPS
+
+
 def placeholder_command(shot: Shot, target: Path) -> list[str]:
     """Команда ffmpeg: цветной фон, подпись с id и движком, тишина нужной длины."""
     color = COLORS.get(shot.engine, "0x444444")
+    frames, exact = frame_duration(shot.duration_s)
     label = f"{shot.id}  {shot.engine}  {shot.duration_s:g}s"
     drawtext = (
         f"drawtext=fontfile={FONT}:text='{label}':fontcolor=white:fontsize=22:"
@@ -86,12 +93,15 @@ def placeholder_command(shot: Shot, target: Path) -> list[str]:
         "-f",
         "lavfi",
         "-i",
-        f"color=c={color}:s={SIZE}:r={FPS}:d={shot.duration_s:g}",
+        f"color=c={color}:s={SIZE}:r={FPS}:d={exact:g}",
         "-f",
         "lavfi",
         "-i",
         "anullsrc=r=48000:cl=stereo",
-        "-shortest",
+        "-frames:v",
+        str(frames),
+        "-t",
+        f"{exact:g}",
         "-vf",
         drawtext,
         "-c:v",

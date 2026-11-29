@@ -17,6 +17,7 @@ from pathlib import Path
 from btf.models import Storyboard
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+TOLERANCE_S = 0.2  # допустимое расхождение между материалом и фильмом
 
 
 class AssembleError(RuntimeError):
@@ -29,6 +30,7 @@ class ShotClip:
     engine: str
     duration_s: float
     path: Path | None
+    measured_s: float = 0.0
 
     @property
     def ok(self) -> bool:
@@ -50,6 +52,10 @@ class AssembleReport:
     def delta_seconds(self) -> float:
         return round(self.actual_seconds - self.expected_seconds, 2)
 
+    @property
+    def within_tolerance(self) -> bool:
+        return abs(self.delta_seconds) <= TOLERANCE_S
+
     def as_dict(self) -> dict:
         return {
             "assembled_at": self.assembled_at,
@@ -57,6 +63,9 @@ class AssembleReport:
             "expected_seconds": round(self.expected_seconds, 2),
             "actual_seconds": round(self.actual_seconds, 2),
             "delta_seconds": self.delta_seconds,
+            "material_seconds": self.material_seconds,
+            "within_tolerance": self.within_tolerance,
+            "tolerance_seconds": TOLERANCE_S,
             "shots_ok": len(self.ok),
             "shots_missing": len(self.missing),
             "ok": [clip.shot_id for clip in self.ok],
@@ -65,6 +74,10 @@ class AssembleReport:
             "title": self.title,
             "music": self.music,
         }
+
+    @property
+    def material_seconds(self) -> float:
+        return round(sum(clip.measured_s or clip.duration_s for clip in self.ok), 2)
 
     def _by_engine(self) -> dict[str, dict[str, float]]:
         totals: dict[str, dict[str, float]] = {}
@@ -104,6 +117,11 @@ def ffprobe_duration(path: Path) -> float:
         return 0.0
 
 
+def measure(path: Path) -> float:
+    """Фактическая длительность файла: план считается по материалу, не по бумаге."""
+    return ffprobe_duration(path)
+
+
 def collect_clips(board: Storyboard, clips_dir: Path) -> tuple[list[ShotClip], list[ShotClip]]:
     ok: list[ShotClip] = []
     missing: list[ShotClip] = []
@@ -115,11 +133,13 @@ def collect_clips(board: Storyboard, clips_dir: Path) -> tuple[list[ShotClip], l
                 candidate = from_output
             elif (clips_dir.parent / from_output).exists():
                 candidate = clips_dir.parent / from_output
+        exists = candidate.exists()
         clip = ShotClip(
             shot_id=shot.id,
             engine=shot.engine,
             duration_s=shot.duration_s,
-            path=candidate if candidate.exists() else None,
+            path=candidate if exists else None,
+            measured_s=measure(candidate) if exists else 0.0,
         )
         (ok if clip.ok else missing).append(clip)
     return ok, missing
@@ -151,11 +171,41 @@ def assemble(
     _write_concat_list(clips, concat_list)
 
     base = [ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0"]
+    material = round(sum(clip.measured_s or clip.duration_s for clip in clips), 2)
+
     if not title and not music:
         command = [*base, "-i", str(concat_list), "-c", "copy", str(output)]
         completed = _run(command)
         if completed.returncode != 0:
             raise AssembleError(completed.stderr.strip()[:400] or "ffmpeg упал на склейке")
+
+        if abs(ffprobe_duration(output) - material) <= TOLERANCE_S:
+            return output
+
+        # Копия потока накопила расхождение — перекодируем по таймстемпам.
+        remux = [
+            *base,
+            "-i",
+            str(concat_list),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "23",
+            "-c:a",
+            "aac",
+            "-ar",
+            "48000",
+            "-vsync",
+            "cfr",
+            "-r",
+            "24",
+            str(output),
+        ]
+        completed = _run(remux)
+        if completed.returncode != 0:
+            raise AssembleError(completed.stderr.strip()[:400] or "ffmpeg упал на перекодировании")
         return output
 
     command = [*base, "-i", str(concat_list)]

@@ -861,7 +861,8 @@ def cmd_assemble(
 
         print(
             f"{output}: {report.actual_seconds:.1f} с при плане "
-            f"{report.expected_seconds:.1f} с (разница {report.delta_seconds:+.2f} с), "
+            f"{report.expected_seconds:.1f} с (разница {report.delta_seconds:+.2f} с, "
+            f"{'в допуске' if report.within_tolerance else 'вне допуска'}), "
             f"клипов {len(report.ok)}, пропусков {len(report.missing)}",
             flush=True,
         )
